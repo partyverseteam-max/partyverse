@@ -1,0 +1,2208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>PartyVerse — Private Room (D3 Local Demo)</title>
+  <style>
+    /* ========================================================================
+       Standalone Demo Wrapper Only (Omitted when extracting css/room.css)
+       ======================================================================== */
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background: #040d0b;
+      color: #ecfdf5;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ========================================================================
+       PartyVerse Phase D3 — Scoped Private Room UI (#view-room / .pv-room-*)
+       Zero :root overrides, zero global resets, respects html.pv-reduce-motion
+       ======================================================================== */
+    #view-room {
+      --room-bg-deep: #040d0b;
+      --room-bg-mid: #081c18;
+      --room-surface: rgba(11, 31, 27, 0.86);
+      --room-surface-strong: rgba(14, 42, 36, 0.94);
+      --room-surface-glass: rgba(9, 25, 22, 0.78);
+      --room-border: rgba(52, 211, 153, 0.22);
+      --room-border-bright: rgba(52, 211, 153, 0.52);
+      --room-emerald: #10b981;
+      --room-emerald-bright: #34d399;
+      --room-cyan: #22d3ee;
+      --room-gold: #fbbf24;
+      --room-violet: #a78bfa;
+      --room-rose: #fb7185;
+      --room-text: #ecfdf5;
+      --room-text-soft: #a7f3d0;
+      --room-text-muted: #6ee7b7;
+      --room-shadow: 0 10px 28px rgba(0, 0, 0, 0.42);
+      --room-radius-sm: 10px;
+      --room-radius-md: 14px;
+      --room-radius-lg: 18px;
+      --room-radius-pill: 999px;
+
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      height: 100vh;
+      height: 100dvh;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 15% 8%, rgba(16, 185, 129, 0.22), transparent 44%),
+        radial-gradient(circle at 86% 18%, rgba(34, 211, 238, 0.16), transparent 42%),
+        radial-gradient(circle at 50% 96%, rgba(167, 139, 250, 0.14), transparent 46%),
+        linear-gradient(180deg, #040d0b 0%, #071915 52%, #05110f 100%);
+      color: var(--room-text);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      box-sizing: border-box;
+    }
+
+    #view-room *,
+    #view-room *::before,
+    #view-room *::after {
+      box-sizing: border-box;
+    }
+
+    #view-room button,
+    #view-room input {
+      font: inherit;
+      color: inherit;
+    }
+
+    #view-room button {
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+      cursor: pointer;
+    }
+
+    #view-room [hidden] {
+      display: none !important;
+    }
+
+    /* Ambient Background Orbs & Particles */
+    .pv-room-ambient {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 0;
+    }
+
+    .pv-room-orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(42px);
+      opacity: 0.34;
+      animation: pvRoomOrbFloat 11s ease-in-out infinite;
+    }
+
+    .pv-room-orb--1 {
+      width: 220px;
+      height: 220px;
+      top: -60px;
+      left: -50px;
+      background: var(--room-emerald);
+    }
+
+    .pv-room-orb--2 {
+      width: 200px;
+      height: 200px;
+      bottom: 80px;
+      right: -60px;
+      background: var(--room-cyan);
+      animation-delay: -4s;
+    }
+
+    .pv-room-star {
+      position: absolute;
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      background: #a7f3d0;
+      opacity: 0.25;
+      animation: pvRoomTwinkle 3.4s ease-in-out infinite;
+    }
+
+    /* Sticky Top Bar */
+    .pv-room-topbar {
+      position: relative;
+      z-index: 10;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: calc(10px + env(safe-area-inset-top, 0px)) 12px 10px;
+      background: var(--room-surface-glass);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--room-border);
+    }
+
+    .pv-room-topbar-left,
+    .pv-room-topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .pv-room-icon-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      min-width: 38px;
+      height: 38px;
+      padding: 0 10px;
+      border-radius: var(--room-radius-sm);
+      border: 1px solid var(--room-border);
+      background: rgba(15, 42, 36, 0.85);
+      color: var(--room-text);
+      font-size: 0.82rem;
+      font-weight: 700;
+      box-shadow: 0 3px 0 rgba(0, 0, 0, 0.45);
+      transition: transform 120ms ease, border-color 140ms ease;
+    }
+
+    .pv-room-icon-btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 rgba(0, 0, 0, 0.45);
+    }
+
+    .pv-room-icon-btn--danger {
+      border-color: rgba(251, 113, 133, 0.42);
+      color: #fecdd3;
+    }
+
+    .pv-room-icon-btn--active {
+      border-color: var(--room-cyan);
+      background: rgba(34, 211, 238, 0.16);
+      color: #a5f3fc;
+    }
+
+    .pv-room-code-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 38px;
+      padding: 0 11px;
+      border-radius: var(--room-radius-pill);
+      border: 1px solid var(--room-border-bright);
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.22), rgba(34, 211, 238, 0.16));
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.86rem;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      color: #ecfdf5;
+    }
+
+    .pv-room-count-pill {
+      display: inline-flex;
+      align-items: center;
+      height: 38px;
+      padding: 0 10px;
+      border-radius: var(--room-radius-pill);
+      border: 1px solid var(--room-border);
+      background: rgba(6, 20, 17, 0.85);
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: var(--room-emerald-bright);
+      white-space: nowrap;
+    }
+
+    /* Scrollable Middle Area (Strict flex-shrink: 0 on all children) */
+    .pv-room-scroll {
+      position: relative;
+      z-index: 5;
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 12px 12px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      max-width: 680px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    .pv-room-scroll > * {
+      flex-shrink: 0;
+    }
+
+    /* Local Demo Notice & Collapsible D3 Preview Controls */
+    .pv-room-demo-panel {
+      border-radius: var(--room-radius-md);
+      border: 1px dashed rgba(251, 191, 36, 0.42);
+      background: rgba(25, 22, 10, 0.55);
+      overflow: hidden;
+    }
+
+    .pv-room-demo-summary {
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 12px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: #fde68a;
+      cursor: pointer;
+    }
+
+    .pv-room-demo-summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .pv-room-demo-badge {
+      padding: 2px 8px;
+      border-radius: var(--room-radius-pill);
+      background: rgba(251, 191, 36, 0.18);
+      border: 1px solid rgba(251, 191, 36, 0.45);
+      font-size: 0.68rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .pv-room-demo-body {
+      padding: 0 10px 10px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .pv-room-chip-btn {
+      padding: 6px 10px;
+      border-radius: var(--room-radius-pill);
+      border: 1px solid var(--room-border);
+      background: rgba(12, 36, 30, 0.9);
+      color: var(--room-text-soft);
+      font-size: 0.74rem;
+      font-weight: 700;
+    }
+
+    .pv-room-chip-btn--active {
+      border-color: var(--room-gold);
+      background: rgba(251, 191, 36, 0.2);
+      color: #fef3c7;
+    }
+
+    /* Hero Game Card */
+    .pv-room-hero {
+      position: relative;
+      overflow: hidden;
+      border-radius: var(--room-radius-lg);
+      border: 1px solid var(--room-border-bright);
+      background: linear-gradient(145deg, rgba(16, 60, 48, 0.92) 0%, rgba(10, 32, 34, 0.94) 55%, rgba(18, 28, 48, 0.92) 100%);
+      padding: 14px;
+      box-shadow: var(--room-shadow), 0 0 24px rgba(16, 185, 129, 0.16);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .pv-room-hero::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, 0.08) 50%, transparent 70%);
+      transform: translateX(-120%);
+      animation: pvRoomShimmer 5.5s ease-in-out infinite;
+      pointer-events: none;
+    }
+
+    .pv-room-hero-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+      position: relative;
+      z-index: 1;
+    }
+
+    .pv-room-game-emblem {
+      width: 54px;
+      height: 54px;
+      flex-shrink: 0;
+      border-radius: 15px;
+      display: grid;
+      place-items: center;
+      font-size: 1.75rem;
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.35), rgba(34, 211, 238, 0.3));
+      border: 1px solid rgba(110, 231, 183, 0.5);
+      box-shadow: 0 6px 16px rgba(16, 185, 129, 0.25);
+      animation: pvRoomFloat 3.2s ease-in-out infinite;
+    }
+
+    .pv-room-hero-meta {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .pv-room-hero-kicker {
+      font-size: 0.68rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.09em;
+      color: var(--room-cyan);
+    }
+
+    .pv-room-hero-title {
+      margin: 0;
+      font-size: 1.12rem;
+      font-weight: 800;
+      line-height: 1.2;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .pv-room-hero-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 2px;
+    }
+
+    .pv-room-tag {
+      padding: 2px 8px;
+      border-radius: var(--room-radius-pill);
+      background: rgba(4, 15, 13, 0.65);
+      border: 1px solid var(--room-border);
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: var(--room-text-soft);
+    }
+
+    .pv-room-change-btn {
+      position: relative;
+      z-index: 1;
+      flex-shrink: 0;
+      padding: 9px 12px;
+      border-radius: var(--room-radius-sm);
+      border: 1px solid rgba(34, 211, 238, 0.55);
+      background: linear-gradient(180deg, rgba(16, 185, 129, 0.32), rgba(6, 78, 59, 0.85));
+      color: #ecfdf5;
+      font-size: 0.78rem;
+      font-weight: 800;
+      box-shadow: 0 3px 0 #064e3b;
+    }
+
+    .pv-room-change-btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #064e3b;
+    }
+
+    /* Ready Energy Bar */
+    .pv-room-ready-card {
+      border-radius: var(--room-radius-md);
+      border: 1px solid var(--room-border);
+      background: var(--room-surface);
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .pv-room-ready-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+
+    .pv-room-ready-label {
+      color: var(--room-text-soft);
+    }
+
+    .pv-room-ready-value {
+      color: var(--room-emerald-bright);
+    }
+
+    .pv-room-ready-track {
+      width: 100%;
+      height: 10px;
+      border-radius: var(--room-radius-pill);
+      background: rgba(4, 15, 13, 0.9);
+      border: 1px solid rgba(52, 211, 153, 0.2);
+      overflow: hidden;
+    }
+
+    .pv-room-ready-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: var(--room-radius-pill);
+      background: linear-gradient(90deg, #10b981 0%, #34d399 50%, #22d3ee 100%);
+      box-shadow: 0 0 12px rgba(52, 211, 153, 0.65);
+      transition: width 260ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Emote Bar */
+    .pv-room-emote-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 8px 10px;
+      border-radius: var(--room-radius-md);
+      border: 1px solid var(--room-border);
+      background: var(--room-surface);
+    }
+
+    .pv-room-emote-title {
+      font-size: 0.72rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--room-text-muted);
+      padding-right: 4px;
+    }
+
+    .pv-room-emote-list {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex: 1;
+      justify-content: flex-end;
+    }
+
+    .pv-room-emote-btn {
+      width: 38px;
+      height: 36px;
+      border-radius: var(--room-radius-sm);
+      border: 1px solid var(--room-border);
+      background: rgba(6, 22, 18, 0.9);
+      font-size: 1.15rem;
+      display: grid;
+      place-items: center;
+      box-shadow: 0 2px 0 rgba(0, 0, 0, 0.45);
+      transition: transform 120ms ease;
+    }
+
+    .pv-room-emote-btn:active {
+      transform: scale(0.9) translateY(2px);
+    }
+
+    /* 10-Slot Player Roster Grid (2 Columns x 5 Rows) */
+    .pv-room-roster-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 2px;
+      font-size: 0.76rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--room-text-muted);
+    }
+
+    .pv-room-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .pv-room-slot {
+      position: relative;
+      border-radius: var(--room-radius-md);
+      padding: 10px;
+      min-height: 92px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--room-surface);
+      border: 1px solid var(--room-border);
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.28);
+      transition: transform 150ms ease, border-color 160ms ease;
+    }
+
+    .pv-room-slot--me {
+      border-color: var(--room-cyan);
+      background: linear-gradient(145deg, rgba(14, 52, 46, 0.92), rgba(11, 33, 40, 0.92));
+      cursor: pointer;
+    }
+
+    .pv-room-slot--ready {
+      border-color: var(--room-emerald-bright);
+      box-shadow: 0 0 0 1px rgba(52, 211, 153, 0.35), 0 8px 18px rgba(16, 185, 129, 0.16);
+    }
+
+    .pv-room-slot--open {
+      justify-content: center;
+      flex-direction: column;
+      gap: 4px;
+      background: rgba(7, 22, 19, 0.48);
+      border: 1px dashed rgba(52, 211, 153, 0.28);
+      box-shadow: none;
+      color: var(--room-text-muted);
+      font-size: 0.76rem;
+      font-weight: 700;
+    }
+
+    .pv-room-slot--open-btn {
+      width: 100%;
+      border: 1px dashed rgba(52, 211, 153, 0.32);
+    }
+
+    .pv-room-kick-btn {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: 1px solid rgba(251, 113, 133, 0.45);
+      background: rgba(65, 14, 26, 0.9);
+      color: #fecdd3;
+      font-size: 0.7rem;
+      font-weight: 800;
+      display: grid;
+      place-items: center;
+      padding: 0;
+    }
+
+    /* Avatar & 5 Glowing Aura Rings */
+    .pv-room-avatar-wrap {
+      position: relative;
+      width: 56px;
+      height: 56px;
+      flex-shrink: 0;
+      display: grid;
+      place-items: center;
+    }
+
+    .pv-room-aura {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      padding: 3px;
+      animation: pvRoomAuraSpin 4.5s linear infinite;
+    }
+
+    .pv-room-aura--emerald-pulse {
+      background: conic-gradient(#10b981, #34d399, #22d3ee, #10b981);
+      box-shadow: 0 0 14px rgba(16, 185, 129, 0.6);
+    }
+
+    .pv-room-aura--solar-crown {
+      background: conic-gradient(#f59e0b, #fde047, #fb923c, #f59e0b);
+      box-shadow: 0 0 14px rgba(251, 191, 36, 0.62);
+    }
+
+    .pv-room-aura--cyber-violet {
+      background: conic-gradient(#8b5cf6, #e879f9, #38bdf8, #8b5cf6);
+      box-shadow: 0 0 14px rgba(167, 139, 250, 0.62);
+    }
+
+    .pv-room-aura--frost-halo {
+      background: conic-gradient(#22d3ee, #e0f2fe, #38bdf8, #22d3ee);
+      box-shadow: 0 0 14px rgba(34, 211, 238, 0.62);
+    }
+
+    .pv-room-aura--inferno-blaze {
+      background: conic-gradient(#ef4444, #fb923c, #facc15, #ef4444);
+      box-shadow: 0 0 14px rgba(249, 115, 22, 0.62);
+    }
+
+    .pv-room-avatar-inner {
+      position: relative;
+      z-index: 1;
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      background: #061613;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+    }
+
+    .pv-room-mascot-svg {
+      width: 44px;
+      height: 44px;
+      display: block;
+      animation: pvRoomBreathe 2.8s ease-in-out infinite;
+    }
+
+    .pv-room-crown {
+      position: absolute;
+      top: -7px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 2;
+      font-size: 0.85rem;
+      filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.7));
+    }
+
+    .pv-room-player-info {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .pv-room-player-name {
+      font-size: 0.86rem;
+      font-weight: 800;
+      color: var(--room-text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .pv-room-player-role {
+      font-size: 0.68rem;
+      color: var(--room-text-muted);
+      font-weight: 700;
+    }
+
+    .pv-room-status-pill {
+      display: inline-flex;
+      align-items: center;
+      width: fit-content;
+      padding: 2px 7px;
+      border-radius: var(--room-radius-pill);
+      font-size: 0.66rem;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+    }
+
+    .pv-room-status-pill--ready {
+      background: rgba(16, 185, 129, 0.22);
+      border: 1px solid rgba(52, 211, 153, 0.5);
+      color: #6ee7b7;
+    }
+
+    .pv-room-status-pill--wait {
+      background: rgba(148, 163, 184, 0.14);
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      color: #cbd5e1;
+    }
+
+    /* Floating Emote Bubble & Localized Shockwave / Sparks */
+    .pv-room-emote-bubble {
+      position: absolute;
+      top: -12px;
+      left: 24px;
+      z-index: 15;
+      padding: 4px 8px;
+      border-radius: var(--room-radius-pill);
+      background: rgba(6, 26, 22, 0.95);
+      border: 1px solid var(--room-emerald-bright);
+      font-size: 1.15rem;
+      pointer-events: none;
+      animation: pvRoomEmoteRise 1.25s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .pv-room-shockwave {
+      position: absolute;
+      inset: -2px;
+      border-radius: inherit;
+      border: 2px solid var(--room-cyan);
+      pointer-events: none;
+      animation: pvRoomShockwave 520ms ease-out forwards;
+    }
+
+    .pv-room-spark {
+      position: fixed;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 140;
+      animation: pvRoomSparkFly 520ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* Sticky Bottom Footer */
+    .pv-room-footer {
+      position: relative;
+      z-index: 10;
+      flex-shrink: 0;
+      padding: 10px 12px calc(12px + env(safe-area-inset-bottom, 0px));
+      background: var(--room-surface-glass);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-top: 1px solid var(--room-border);
+    }
+
+    .pv-room-footer-inner {
+      max-width: 680px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .pv-room-chat-trigger {
+      position: relative;
+      flex-shrink: 0;
+      height: 52px;
+      padding: 0 15px;
+      border-radius: var(--room-radius-md);
+      border: 1px solid var(--room-border-bright);
+      background: rgba(12, 40, 34, 0.92);
+      color: var(--room-text);
+      font-size: 0.88rem;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 4px 0 #042019;
+    }
+
+    .pv-room-chat-trigger:active {
+      transform: translateY(2px);
+      box-shadow: 0 2px 0 #042019;
+    }
+
+    .pv-room-unread-badge {
+      position: absolute;
+      top: -6px;
+      right: -6px;
+      min-width: 20px;
+      height: 20px;
+      padding: 0 5px;
+      border-radius: var(--room-radius-pill);
+      background: var(--room-rose);
+      color: #ffffff;
+      font-size: 0.7rem;
+      font-weight: 800;
+      display: grid;
+      place-items: center;
+      box-shadow: 0 2px 8px rgba(251, 113, 133, 0.55);
+    }
+
+    .pv-room-primary-cta {
+      flex: 1;
+      height: 52px;
+      border-radius: var(--room-radius-md);
+      border: 1px solid rgba(110, 231, 183, 0.65);
+      background: linear-gradient(135deg, #10b981 0%, #059669 52%, #0891b2 100%);
+      color: #ffffff;
+      font-size: 0.98rem;
+      font-weight: 900;
+      letter-spacing: 0.02em;
+      box-shadow: 0 4px 0 #064e3b, 0 8px 20px rgba(16, 185, 129, 0.35);
+      transition: transform 120ms ease, filter 140ms ease;
+    }
+
+    .pv-room-primary-cta:active:not(:disabled) {
+      transform: translateY(2px);
+      box-shadow: 0 2px 0 #064e3b;
+    }
+
+    .pv-room-primary-cta:disabled {
+      opacity: 0.52;
+      cursor: not-allowed;
+      filter: grayscale(0.35);
+    }
+
+    .pv-room-primary-cta--ready {
+      background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+      border-color: rgba(253, 224, 71, 0.6);
+      box-shadow: 0 4px 0 #78350f;
+    }
+
+    /* Modals & Slide-Up Chat Drawer */
+    .pv-room-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(2, 10, 8, 0.78);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 0;
+    }
+
+    .pv-room-modal-sheet {
+      width: 100%;
+      max-width: 540px;
+      max-height: 82dvh;
+      display: flex;
+      flex-direction: column;
+      border-radius: 22px 22px 0 0;
+      border-top: 1px solid var(--room-border-bright);
+      background: linear-gradient(180deg, #0b241f 0%, #061512 100%);
+      box-shadow: 0 -14px 36px rgba(0, 0, 0, 0.55);
+      overflow: hidden;
+      animation: pvRoomSheetUp 220ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .pv-room-modal-head {
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 16px 12px;
+      border-bottom: 1px solid var(--room-border);
+    }
+
+    .pv-room-modal-title {
+      margin: 0;
+      font-size: 1.02rem;
+      font-weight: 800;
+    }
+
+    .pv-room-modal-body {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .pv-room-modal-foot {
+      flex-shrink: 0;
+      padding: 12px 16px calc(14px + env(safe-area-inset-bottom, 0px));
+      border-top: 1px solid var(--room-border);
+      background: rgba(5, 16, 14, 0.9);
+    }
+
+    /* Customizer Modal Grids */
+    .pv-room-preview-stage {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 12px;
+      border-radius: var(--room-radius-md);
+      border: 1px solid var(--room-border);
+      background: rgba(5, 18, 15, 0.8);
+    }
+
+    .pv-room-preview-stage .pv-room-avatar-wrap {
+      width: 72px;
+      height: 72px;
+    }
+
+    .pv-room-preview-stage .pv-room-avatar-inner {
+      width: 62px;
+      height: 62px;
+    }
+
+    .pv-room-preview-stage .pv-room-mascot-svg {
+      width: 56px;
+      height: 56px;
+    }
+
+    .pv-room-section-label {
+      font-size: 0.74rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--room-text-muted);
+      margin-bottom: 6px;
+    }
+
+    .pv-room-mascot-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .pv-room-mascot-option {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      padding: 7px 4px;
+      border-radius: var(--room-radius-sm);
+      border: 1px solid var(--room-border);
+      background: rgba(7, 22, 19, 0.9);
+      font-size: 0.64rem;
+      font-weight: 700;
+      color: var(--room-text-soft);
+      text-align: center;
+    }
+
+    .pv-room-mascot-option svg {
+      width: 36px;
+      height: 36px;
+    }
+
+    .pv-room-mascot-option--selected,
+    .pv-room-aura-option--selected,
+    .pv-room-game-option--selected,
+    .pv-room-seg-btn--selected {
+      border-color: var(--room-cyan) !important;
+      background: rgba(34, 211, 238, 0.18) !important;
+      box-shadow: 0 0 0 1px rgba(34, 211, 238, 0.45);
+      color: #ffffff !important;
+    }
+
+    .pv-room-aura-list {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .pv-room-aura-option {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 10px;
+      border-radius: var(--room-radius-sm);
+      border: 1px solid var(--room-border);
+      background: rgba(7, 22, 19, 0.9);
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+
+    .pv-room-aura-dot {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    /* Game & Settings Modal */
+    .pv-room-game-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .pv-room-game-option {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: var(--room-radius-md);
+      border: 1px solid var(--room-border);
+      background: rgba(7, 22, 19, 0.9);
+      text-align: left;
+    }
+
+    .pv-room-seg-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .pv-room-seg-btn {
+      padding: 9px 8px;
+      border-radius: var(--room-radius-sm);
+      border: 1px solid var(--room-border);
+      background: rgba(7, 22, 19, 0.9);
+      font-size: 0.82rem;
+      font-weight: 800;
+    }
+
+    /* Chat Drawer */
+    .pv-room-chat-feed {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-height: 180px;
+    }
+
+    .pv-room-chat-sys {
+      align-self: center;
+      padding: 3px 10px;
+      border-radius: var(--room-radius-pill);
+      background: rgba(16, 185, 129, 0.14);
+      border: 1px solid rgba(52, 211, 153, 0.28);
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: var(--room-text-soft);
+      text-align: center;
+    }
+
+    .pv-room-chat-msg {
+      max-width: 84%;
+      padding: 8px 11px;
+      border-radius: 14px;
+      background: rgba(14, 42, 36, 0.92);
+      border: 1px solid var(--room-border);
+      align-self: flex-start;
+    }
+
+    .pv-room-chat-msg--me {
+      align-self: flex-end;
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.34), rgba(8, 145, 178, 0.34));
+      border-color: rgba(52, 211, 153, 0.5);
+    }
+
+    .pv-room-chat-author {
+      font-size: 0.68rem;
+      font-weight: 800;
+      color: var(--room-cyan);
+      margin-bottom: 2px;
+    }
+
+    .pv-room-chat-text {
+      font-size: 0.84rem;
+      line-height: 1.35;
+      word-break: break-word;
+    }
+
+    .pv-room-quick-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .pv-room-chat-form {
+      display: flex;
+      gap: 8px;
+    }
+
+    .pv-room-chat-input {
+      flex: 1;
+      height: 42px;
+      padding: 0 12px;
+      border-radius: var(--room-radius-sm);
+      border: 1px solid var(--room-border);
+      background: rgba(4, 15, 13, 0.95);
+      color: var(--room-text);
+      font-size: 0.88rem;
+    }
+
+    .pv-room-chat-send {
+      height: 42px;
+      padding: 0 14px;
+      border-radius: var(--room-radius-sm);
+      border: 1px solid var(--room-border-bright);
+      background: var(--room-emerald);
+      color: #042019;
+      font-weight: 900;
+    }
+
+    /* 3-2-1-GO Launch Overlay */
+    .pv-room-launch-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 120;
+      background: radial-gradient(circle at center, rgba(16, 185, 129, 0.32), rgba(3, 12, 10, 0.96) 70%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      padding: 24px;
+      text-align: center;
+    }
+
+    .pv-room-launch-ring {
+      position: relative;
+      width: 150px;
+      height: 150px;
+      border-radius: 50%;
+      border: 3px solid var(--room-emerald-bright);
+      display: grid;
+      place-items: center;
+      box-shadow: 0 0 40px rgba(52, 211, 153, 0.5);
+    }
+
+    .pv-room-launch-num {
+      font-size: 3.6rem;
+      font-weight: 900;
+      color: #ffffff;
+      text-shadow: 0 0 24px rgba(34, 211, 238, 0.8);
+      animation: pvRoomPopIn 420ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .pv-room-launch-squad {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+      max-width: 420px;
+    }
+
+    .pv-room-launch-squad .pv-room-avatar-wrap {
+      animation: pvRoomJump 550ms ease-in-out infinite alternate;
+    }
+
+    /* Toast */
+    .pv-room-toast {
+      position: fixed;
+      left: 50%;
+      bottom: 86px;
+      transform: translateX(-50%) translateY(10px);
+      z-index: 150;
+      padding: 8px 14px;
+      border-radius: var(--room-radius-pill);
+      border: 1px solid var(--room-border-bright);
+      background: rgba(6, 26, 22, 0.96);
+      color: #ecfdf5;
+      font-size: 0.8rem;
+      font-weight: 700;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 160ms ease, transform 160ms ease;
+    }
+
+    .pv-room-toast--visible {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Responsive Desktop Tweaks */
+    @media (min-width: 720px) {
+      .pv-room-modal-backdrop {
+        align-items: center;
+        padding: 20px;
+      }
+      .pv-room-modal-sheet {
+        border-radius: 22px;
+        border: 1px solid var(--room-border-bright);
+      }
+    }
+
+    /* Namespaced Keyframes (pvRoom*) */
+    @keyframes pvRoomOrbFloat {
+      0%, 100% { transform: translate(0, 0) scale(1); }
+      50% { transform: translate(16px, -14px) scale(1.08); }
+    }
+    @keyframes pvRoomTwinkle {
+      0%, 100% { opacity: 0.15; transform: scale(0.9); }
+      50% { opacity: 0.7; transform: scale(1.25); }
+    }
+    @keyframes pvRoomShimmer {
+      0%, 60% { transform: translateX(-120%); }
+      100% { transform: translateX(140%); }
+    }
+    @keyframes pvRoomFloat {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-4px); }
+    }
+    @keyframes pvRoomAuraSpin {
+      to { transform: rotate(360deg); }
+    }
+    @keyframes pvRoomBreathe {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.05); }
+    }
+    @keyframes pvRoomEmoteRise {
+      0% { opacity: 0; transform: translateY(8px) scale(0.6); }
+      20% { opacity: 1; transform: translateY(-10px) scale(1.12); }
+      100% { opacity: 0; transform: translateY(-44px) scale(0.95); }
+    }
+    @keyframes pvRoomShockwave {
+      0% { opacity: 0.85; transform: scale(0.97); }
+      100% { opacity: 0; transform: scale(1.08); }
+    }
+    @keyframes pvRoomSparkFly {
+      0% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+      100% { opacity: 0; transform: translate(calc(-50% + var(--sx)), calc(-50% + var(--sy))) scale(0.2); }
+    }
+    @keyframes pvRoomSheetUp {
+      from { opacity: 0; transform: translateY(24px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes pvRoomPopIn {
+      0% { opacity: 0; transform: scale(0.5); }
+      70% { opacity: 1; transform: scale(1.12); }
+      100% { opacity: 1; transform: scale(1); }
+    }
+    @keyframes pvRoomJump {
+      from { transform: translateY(0); }
+      to { transform: translateY(-10px); }
+    }
+
+    /* Reduced Motion Compliance (OS + In-App html.pv-reduce-motion) */
+    @media (prefers-reduced-motion: reduce) {
+      #view-room *, #view-room *::before, #view-room *::after {
+        animation: none !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+
+    html.pv-reduce-motion #view-room *,
+    html.pv-reduce-motion #view-room *::before,
+    html.pv-reduce-motion #view-room *::after {
+      animation: none !important;
+      transition-duration: 0.01ms !important;
+    }
+  </style>
+</head>
+<body>
+  <section id="view-room" aria-label="PartyVerse Private Room Demo">
+    <!-- Ambient Emerald-Cosmic Layer -->
+    <div class="pv-room-ambient" aria-hidden="true">
+      <div class="pv-room-orb pv-room-orb--1"></div>
+      <div class="pv-room-orb pv-room-orb--2"></div>
+      <span class="pv-room-star" style="top:14%;left:22%;"></span>
+      <span class="pv-room-star" style="top:28%;left:78%;animation-delay:-1.2s;"></span>
+      <span class="pv-room-star" style="top:56%;left:14%;animation-delay:-2.1s;"></span>
+      <span class="pv-room-star" style="top:74%;left:84%;animation-delay:-0.7s;"></span>
+    </div>
+
+    <!-- Zone 1: Sticky Top Bar -->
+    <header class="pv-room-topbar">
+      <div class="pv-room-topbar-left">
+        <button id="room-btn-leave" type="button" class="pv-room-icon-btn pv-room-icon-btn--danger" aria-label="Leave Room">
+          ← Leave
+        </button>
+        <button id="room-btn-code" type="button" class="pv-room-code-pill" title="Tap to copy room code">
+          <span id="room-code-text">PV-84K9</span>
+          <span aria-hidden="true">📋</span>
+        </button>
+      </div>
+
+      <div class="pv-room-topbar-right">
+        <button id="room-btn-sound" type="button" class="pv-room-icon-btn" aria-pressed="false" title="Toggle Sound (Off by default)">
+          🔇
+        </button>
+        <button id="room-btn-avatar" type="button" class="pv-room-icon-btn" title="Customize Avatar & Aura">
+          ✨ Avatar
+        </button>
+        <span id="room-player-count" class="pv-room-count-pill">4/10</span>
+      </div>
+    </header>
+
+    <!-- Zone 2: Scrollable Middle Area -->
+    <main class="pv-room-scroll">
+      <!-- Local Demo Notice + D3 Preview Controls -->
+      <details class="pv-room-demo-panel" open>
+        <summary class="pv-room-demo-summary">
+          <span>🧪 D3 Preview Controls</span>
+          <span class="pv-room-demo-badge">Local Demo Only • Not Multiplayer</span>
+        </summary>
+        <div class="pv-room-demo-body">
+          <button id="demo-role-toggle" type="button" class="pv-room-chip-btn pv-room-chip-btn--active">View: Host</button>
+          <button id="demo-add-bot" type="button" class="pv-room-chip-btn">+ Add Bot</button>
+          <button id="demo-ready-all" type="button" class="pv-room-chip-btn">⚡ Ready All</button>
+          <button id="demo-emote-wave" type="button" class="pv-room-chip-btn">🎉 Emote Wave</button>
+          <button id="demo-motion-toggle" type="button" class="pv-room-chip-btn">Motion: Full</button>
+          <button id="demo-reset" type="button" class="pv-room-chip-btn">↺ Reset</button>
+        </div>
+      </details>
+
+      <!-- Hero Game Card -->
+      <article class="pv-room-hero" aria-label="Selected Mini-Game">
+        <div class="pv-room-hero-left">
+          <div id="room-game-emblem" class="pv-room-game-emblem" aria-hidden="true">⚡</div>
+          <div class="pv-room-hero-meta">
+            <span class="pv-room-hero-kicker">Selected Arcade Mode</span>
+            <h1 id="room-game-title" class="pv-room-hero-title">Trivia Clash</h1>
+            <div class="pv-room-hero-tags">
+              <span id="room-setting-rounds" class="pv-room-tag">5 Rounds</span>
+              <span id="room-setting-timer" class="pv-room-tag">30s Turn</span>
+              <span class="pv-room-tag">Local Mock</span>
+            </div>
+          </div>
+        </div>
+        <button id="room-btn-change-game" type="button" class="pv-room-change-btn">Change ⚙️</button>
+      </article>
+
+      <!-- Ready Charge Bar -->
+      <div class="pv-room-ready-card" aria-label="Squad Readiness">
+        <div class="pv-room-ready-head">
+          <span class="pv-room-ready-label">Squad Launch Charge</span>
+          <span id="room-ready-text" class="pv-room-ready-value">2 / 4 Ready</span>
+        </div>
+        <div class="pv-room-ready-track">
+          <div id="room-ready-fill" class="pv-room-ready-fill"></div>
+        </div>
+      </div>
+
+      <!-- Interactive Emote Strip -->
+      <div class="pv-room-emote-bar" aria-label="Quick Emotes">
+        <span class="pv-room-emote-title">Emotes</span>
+        <div id="room-emote-list" class="pv-room-emote-list"></div>
+      </div>
+
+      <!-- 10-Slot Player Roster Grid -->
+      <div class="pv-room-roster-head">
+        <span>Squad Roster (Tap your card to customize)</span>
+        <span id="room-host-hint">Host Mode</span>
+      </div>
+      <div id="room-roster-grid" class="pv-room-grid" aria-live="polite"></div>
+    </main>
+
+    <!-- Zone 3: Sticky Bottom Footer -->
+    <footer class="pv-room-footer">
+      <div class="pv-room-footer-inner">
+        <button id="room-btn-chat" type="button" class="pv-room-chat-trigger">
+          💬 Chat
+          <span id="room-chat-badge" class="pv-room-unread-badge" hidden>0</span>
+        </button>
+        <button id="room-btn-primary" type="button" class="pv-room-primary-cta">
+          🚀 Start Game
+        </button>
+      </div>
+    </footer>
+
+    <!-- Modal 1: Avatar & Aura Customizer -->
+    <div id="room-modal-avatar" class="pv-room-modal-backdrop" hidden>
+      <div class="pv-room-modal-sheet" role="dialog" aria-modal="true" aria-labelledby="avatar-modal-title">
+        <div class="pv-room-modal-head">
+          <h2 id="avatar-modal-title" class="pv-room-modal-title">✨ Avatar &amp; Aura Customizer</h2>
+          <button type="button" class="pv-room-icon-btn" data-close-modal="room-modal-avatar" aria-label="Close">✕</button>
+        </div>
+        <div class="pv-room-modal-body">
+          <div class="pv-room-preview-stage">
+            <div id="avatar-live-preview" class="pv-room-avatar-wrap"></div>
+            <div>
+              <div id="avatar-preview-name" style="font-weight:800;font-size:1rem;">Cyber Fox</div>
+              <div id="avatar-preview-aura" style="font-size:0.78rem;color:#6ee7b7;">Emerald Pulse Aura</div>
+            </div>
+          </div>
+
+          <div>
+            <div class="pv-room-section-label">10 Character Mascots</div>
+            <div id="avatar-mascot-grid" class="pv-room-mascot-grid"></div>
+          </div>
+
+          <div>
+            <div class="pv-room-section-label">5 Glowing Aura Frames</div>
+            <div id="avatar-aura-list" class="pv-room-aura-list"></div>
+          </div>
+        </div>
+        <div class="pv-room-modal-foot">
+          <button id="avatar-btn-equip" type="button" class="pv-room-primary-cta" style="width:100%;">Equip Look ✨</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal 2: Host Game & Settings -->
+    <div id="room-modal-game" class="pv-room-modal-backdrop" hidden>
+      <div class="pv-room-modal-sheet" role="dialog" aria-modal="true" aria-labelledby="game-modal-title">
+        <div class="pv-room-modal-head">
+          <h2 id="game-modal-title" class="pv-room-modal-title">🎮 Select Mini-Game &amp; Settings</h2>
+          <button type="button" class="pv-room-icon-btn" data-close-modal="room-modal-game" aria-label="Close">✕</button>
+        </div>
+        <div class="pv-room-modal-body">
+          <div>
+            <div class="pv-room-section-label">5 Arcade Mini-Games</div>
+            <div id="game-options-list" class="pv-room-game-list"></div>
+          </div>
+          <div>
+            <div class="pv-room-section-label">Rounds</div>
+            <div id="game-rounds-row" class="pv-room-seg-row"></div>
+          </div>
+          <div>
+            <div class="pv-room-section-label">Turn Timer</div>
+            <div id="game-timer-row" class="pv-room-seg-row"></div>
+          </div>
+        </div>
+        <div class="pv-room-modal-foot">
+          <button id="game-btn-apply" type="button" class="pv-room-primary-cta" style="width:100%;">Apply Settings</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal 3: Slide-Up Room Chat Drawer -->
+    <div id="room-modal-chat" class="pv-room-modal-backdrop" hidden>
+      <div class="pv-room-modal-sheet" role="dialog" aria-modal="true" aria-labelledby="chat-modal-title">
+        <div class="pv-room-modal-head">
+          <h2 id="chat-modal-title" class="pv-room-modal-title">💬 Room Chat (Local Demo)</h2>
+          <button type="button" class="pv-room-icon-btn" data-close-modal="room-modal-chat" aria-label="Close">✕</button>
+        </div>
+        <div class="pv-room-modal-body">
+          <div id="room-chat-feed" class="pv-room-chat-feed"></div>
+        </div>
+        <div class="pv-room-modal-foot">
+          <div id="room-quick-chips" class="pv-room-quick-chips"></div>
+          <form id="room-chat-form" class="pv-room-chat-form" autocomplete="off">
+            <input id="room-chat-input" class="pv-room-chat-input" type="text" maxlength="120" placeholder="Send a message to the room..." />
+            <button type="submit" class="pv-room-chat-send">Send</button>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3-2-1-GO Launch Overlay -->
+    <div id="room-launch-overlay" class="pv-room-launch-overlay" hidden>
+      <div style="font-size:0.8rem;font-weight:800;letter-spacing:0.12em;text-transform:uppercase;color:#6ee7b7;">
+        Local Demo Launch Sequence
+      </div>
+      <div class="pv-room-launch-ring">
+        <span id="room-launch-num" class="pv-room-launch-num">3</span>
+      </div>
+      <div id="room-launch-title" style="font-size:1.2rem;font-weight:900;">Trivia Clash</div>
+      <div id="room-launch-squad" class="pv-room-launch-squad"></div>
+    </div>
+
+    <!-- Local Toast -->
+    <div id="room-toast" class="pv-room-toast" role="status" aria-live="polite"></div>
+  </section>
+
+  <script>
+    (() => {
+      "use strict";
+
+      /* ======================================================================
+         1. ROOM_DATA — 10 SVG Mascots, 5 Auras, 5 Games, Emotes, Quick Chat
+         ====================================================================== */
+      const ROOM_DATA = {
+        MAX_PLAYERS: 10,
+        EMOTES: ["🔥", "⚡", "👑", "😂", "🚀", "💥"],
+        QUICK_CHATS: ["Let's go! 🔥", "Ready up!", "Switch game?", "GGs!"],
+        ROUND_OPTIONS: [3, 5, 7],
+        TIMER_OPTIONS: [15, 30, 45],
+
+        AURAS: [
+          { id: "emerald-pulse", name: "Emerald Pulse", dot: "linear-gradient(135deg,#10b981,#22d3ee)" },
+          { id: "solar-crown",   name: "Solar Crown",   dot: "linear-gradient(135deg,#f59e0b,#fde047)" },
+          { id: "cyber-violet",  name: "Cyber Violet",  dot: "linear-gradient(135deg,#8b5cf6,#e879f9)" },
+          { id: "frost-halo",    name: "Frost Halo",    dot: "linear-gradient(135deg,#22d3ee,#e0f2fe)" },
+          { id: "inferno-blaze", name: "Inferno Blaze", dot: "linear-gradient(135deg,#ef4444,#facc15)" }
+        ],
+
+        GAMES: [
+          { id: "trivia-clash", name: "Trivia Clash", icon: "⚡", desc: "Fast-paced buzzer trivia rounds" },
+          { id: "speed-sketch", name: "Speed Sketch", icon: "🎨", desc: "Rapid doodle & guess showdown" },
+          { id: "word-blitz",   name: "Word Blitz",   icon: "🔤", desc: "Beat the clock on word chains" },
+          { id: "spyfall-neon", name: "Spyfall Neon", icon: "🕵️", desc: "Spot the undercover bluffer" },
+          { id: "rhythm-rush",  name: "Rhythm Rush",  icon: "🎵", desc: "Sync taps to neon arcade beats" }
+        ],
+
+        MASCOTS: [
+          {
+            id: "cyber-fox", name: "Cyber Fox",
+            svg: `<svg viewBox="0 0 64 64" class="pv-room-mascot-svg" aria-hidden="true"><circle cx="32" cy="32" r="28" fill="#132a27"/><polygon points="14,12 25,24 12,30" fill="#f97316"/><polygon points="50,12 39,24 52,30" fill="#f97316"/><polygon points="16,16 23,23 15,27" fill="#fde68a"/><polygon points="48,16 41,23 49,27" fill="#fde68a"/><path d="M16 32 Q32 16 48 32 Q44 50 32 54 Q20 50 16 32Z" fill="#fb923c"/><path d="M22 40 Q32 48 42 40 Q38 52 32 54 Q26 52 22 40Z" fill="#fff7ed"/><rect x="19" y="29" width="26" height="8" rx="4" fill="#0f172a"/><rect x="22" y="31" width="8" height="4" rx="2" fill="#22d3ee"/><rect x="34" y="31" width="8" height="4" rx="2" fill="#22d3ee"/><circle cx="32" cy="44" r="3" fill="#0f172a"/></svg>`
+          },
+          {
+            id: "astro-bot", name: "Astro Bot",
+            svg: `<svg viewBox="0 0 64 64" class="pv-room-mascot-svg" aria-hidden="true"><circle cx="32" cy="32" r="28" fill="#0f1f38"/><line x1="32" y1="8" x2="32" y2="16" stroke="#38bdf8" stroke-width="3"/><circle cx="32" cy="8" r="3.5" fill="#34d399"/><rect x="15" y="16" width="34" height="32" rx="11" fill="#e2e8f0"/><rect x="20" y="22" width="24" height="16" rx="6" fill="#0f172a"/><circle cx="27" cy="30" r="3.5" fill="#22d3ee"/><circle cx="37" cy="30" r="3.5" fill="#22d3ee"/><path d="M27 42 H37" stroke="#0f172a" stroke-width="3" stroke-linecap="round"/><rect x="11" y="26" width="4" height="12" rx="2" fill="#38bdf8"/><rect x="49" y="26" width="4" height="12" rx="2" fill="#38bdf8"/></svg>`
+          },
+          {
+            id: "neon-cat", name: "Neon Cat",
+            svg: `<svg viewBox="0 0 64 64" class="pv-room-mascot-svg" aria-hidden="true"><circle cx="32" cy="32" r="28" fill="#1e1338"/><polygon points="15,13 26,22 14,31" fill="#a855f7"/><polygon points="49,13 38,22 50,31" fill="#a855f7"/><circle cx="32" cy="36" r="17" fill="#c084fc"/><ellipse cx="26" cy="34" rx="3.2" ry="4.2" fill="#0f172a"/><ellipse cx="38" cy="34" rx="3.2" ry="4.2" fill="#0f172a"/><circle cx="27" cy="32.5" r="1.3" fill="#22d3ee"/><circle cx="39" cy="32.5" r="1.3" fill="#22d3ee"/><polygon points="32,39 29,42 35,42" fill="#f472b6"/><path d="M28 45 Q32 48 36 45" fill="none" stroke="#0f172a" stroke-width="2.2" stroke-linecap="round"/></svg>`
+          },
+          {
+            id: "frost-dragon", name: "Frost Dragon",
+            svg: `<svg viewBox="0 0 64 64" class="pv-room-mascot-svg" aria-hidden="true"><circle cx="32" cy="32" r="28" fill="#0c2438"/><polygon points="14,14 24,20 18,29" fill="#7dd3fc"/><polygon points="50,14 40,20 46,29" fill="#7dd3fc"/><path d="M18 24 Q32 14 46 24 L48 42 Q32 54 16 42 Z" fill="#38bdf8"/><path d="M24 38 Q32 48 40 38 L38 48 Q32 52 26 48 Z" fill="#e0f2fe"/><polygon points="23,30 29,33 23,35" fill="#0f172a"/><polygon points="41,30 35,33 41,35" fill="#0f172a"/><circle cx="26" cy="32.5" r="1.4" fill="#fef08a"/><circle cx="38" cy="32.5" r="1.4" fill="#fef08a"/></svg>`
+          },
+          {
+            id: "solar-knight", name: "Solar Knight",
+            svg: `<svg viewBox="0 0 64 64" class="pv-room-mascot-svg" aria-hidden="true"><circle cx="32" cy="32" r="28" fill="#2b1c08"/><path d="M26 10 L32 4 L38 10 L36 18 H28 Z" fill="#ef4444"/><path d="M18 24 Q32 14 46 24 V42 Q32 54 18 42 Z" fill="#fbbf24"/><rect x="21" y="28" width="22" height="8" rx="3" fill="#0f172a"/><rect x="24" y="30.5" width="6" height="3" rx="1.5" fill="#fef08a"/><rect x="34" y="30.5" width="6" height="3" rx="1.5" fill="#fef08a"/><path d="M26 42 H38" stroke="#92400e" stroke-width="3" stroke-linecap="round"/></svg>`
+          },
+          {
+            id: "shadow-ninja", name: "Shadow Ninja",
+            svg: `<svg viewBox="0 0 64 64" class="pv-room-mascot-svg" aria-hidden="true"><circle cx="32" cy="32" r="28" fill="#111827"/><circle cx="32" cy="34" r="18" fill="#1f2937"/><rect x="15" y="24" width="34" height="6" rx="3" fill="#10b981"/><rect x="19" y="30" width="26" height="10" rx="5" fill="#fde68a"/><circle cx="26" cy="35" r="2.6" fill="#0f172a"/><circle cx="38" cy="35" r="2.6" fill="#0f172a"/><path d="M47 26 L56 21 L54 28 Z" fill="#10b981"/></svg>`
+          },
+          {
+            id: "cosmic-panda", name: "Cosmic Panda",
+            svg: `<svg viewBox="0 0 64 64" class="pv-room-mascot-svg" aria-hidden="true"><circle cx="32" cy="32" r="28" fill="#0f1e2e"/><circle cx="18" cy="20" r="7" fill="#0f172a"/><circle cx="46" cy="20" r="7" fill="#0f172a"/><circle cx="32" cy="35" r="17" fill="#f8fafc"/><ellipse cx="25" cy="34" rx="5" ry="6" transform="rotate(-14 25 34)" fill="#0f172a"/><ellipse cx="39" cy="34" rx="5" ry="6" transform="rotate(14 39 34)" fill="#0f172a"/><circle cx="25.5" cy="33.5" r="2" fill="#34d399"/><circle cx="38.5" cy="33.5" r="2" fill="#34d399"/><ellipse cx="32" cy="41" rx="3.5" ry="2.2" fill="#0f172a"/></svg>`
+          },
+          {
+            id: "wizard-owl", name: "Wizard Owl",
+            svg: `<svg viewBox="0 0 64 64" class="pv-room-mascot-svg" aria-hidden="true"><circle cx="32" cy="32" r="28" fill="#1b1538"/><polygon points="32,6 18,24 46,24" fill="#6366f1"/><rect x="15" y="22" width="34" height="4" rx="2" fill="#fbbf24"/><circle cx="32" cy="39" r="15" fill="#a16207"/><circle cx="26" cy="37" r="5.5" fill="#fef3c7"/><circle cx="38" cy="37" r="5.5" fill="#fef3c7"/><circle cx="26" cy="37" r="2.5" fill="#0f172a"/><circle cx="38" cy="37" r="2.5" fill="#0f172a"/><polygon points="32,40 29,45 35,45" fill="#f59e0b"/></svg>`
+          },
+          {
+            id: "hyper-alien", name: "Hyper Alien",
+            svg: `<svg viewBox="0 0 64 64" class="pv-room-mascot-svg" aria-hidden="true"><circle cx="32" cy="32" r="28" fill="#0a281d"/><line x1="24" y1="12" x2="27" y2="20" stroke="#34d399" stroke-width="3"/><circle cx="24" cy="11" r="3" fill="#22d3ee"/><line x1="40" y1="12" x2="37" y2="20" stroke="#34d399" stroke-width="3"/><circle cx="40" cy="11" r="3" fill="#22d3ee"/><ellipse cx="32" cy="36" rx="17" ry="16" fill="#4ade80"/><circle cx="24" cy="35" r="4" fill="#0f172a"/><circle cx="32" cy="31" r="4.5" fill="#0f172a"/><circle cx="40" cy="35" r="4" fill="#0f172a"/><circle cx="32" cy="30" r="1.6" fill="#ecfdf5"/><path d="M26 44 Q32 48 38 44" fill="none" stroke="#064e3b" stroke-width="2.5" stroke-linecap="round"/></svg>`
+          },
+          {
+            id: "pixel-bear", name: "Pixel Bear",
+            svg: `<svg viewBox="0 0 64 64" class="pv-room-mascot-svg" aria-hidden="true"><circle cx="32" cy="32" r="28" fill="#261812"/><rect x="14" y="14" width="10" height="10" rx="2" fill="#b45309"/><rect x="40" y="14" width="10" height="10" rx="2" fill="#b45309"/><rect x="16" y="20" width="32" height="30" rx="6" fill="#d97706"/><rect x="24" y="34" width="16" height="12" rx="4" fill="#fde68a"/><rect x="22" y="28" width="5" height="5" fill="#0f172a"/><rect x="37" y="28" width="5" height="5" fill="#0f172a"/><rect x="29" y="36" width="6" height="4" fill="#0f172a"/></svg>`
+          }
+        ],
+
+        BOT_POOL: [
+          { name: "Nova",  mascot: "astro-bot",    aura: "frost-halo" },
+          { name: "Vex",   mascot: "neon-cat",     aura: "cyber-violet" },
+          { name: "Kairo", mascot: "frost-dragon", aura: "emerald-pulse" },
+          { name: "Zara",  mascot: "solar-knight", aura: "solar-crown" },
+          { name: "Kage",  mascot: "shadow-ninja", aura: "inferno-blaze" },
+          { name: "Mochi", mascot: "cosmic-panda", aura: "frost-halo" },
+          { name: "Hoot",  mascot: "wizard-owl",   aura: "cyber-violet" },
+          { name: "Zorp",  mascot: "hyper-alien",  aura: "emerald-pulse" },
+          { name: "Brix",  mascot: "pixel-bear",   aura: "solar-crown" }
+        ],
+
+        BOT_REPLIES: {
+          "let's go": ["Locked in! Let's roll 🚀", "Ready to win this 🔥"],
+          "ready":    ["Just hit ready! ⚡", "Count me in!"],
+          "switch":   ["Speed Sketch sounds fun 🎨", "Trivia Clash is peak though!"],
+          "gg":       ["GGs squad! 👑", "Rematch time!"],
+          default:    ["Haha let's go! 🔥", "Squad looking stacked today!", "Start it up! ⚡"]
+        }
+      };
+
+      /* ======================================================================
+         2. ROOM_SFX — Procedural Web Audio Engine (Sound OFF by default)
+         ====================================================================== */
+      const ROOM_SFX = (() => {
+        let enabled = false;
+        let ctx = null;
+
+        function ensureCtx() {
+          if (!enabled) return null;
+          const AudioCtor = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtor) return null;
+          if (!ctx) ctx = new AudioCtor();
+          if (ctx.state === "suspended") ctx.resume().catch(() => {});
+          return ctx;
+        }
+
+        function playSeq(notes) {
+          const ac = ensureCtx();
+          if (!ac) return;
+          const now = ac.currentTime;
+          notes.forEach(({ f, ef, d = 0.08, dl = 0, t = "sine", g = 0.055 }) => {
+            try {
+              const osc = ac.createOscillator();
+              const amp = ac.createGain();
+              const s = now + dl;
+              const e = s + d;
+              osc.type = t;
+              osc.frequency.setValueAtTime(f, s);
+              if (ef) osc.frequency.exponentialRampToValueAtTime(ef, e);
+              amp.gain.setValueAtTime(0.0001, s);
+              amp.gain.linearRampToValueAtTime(g, s + 0.012);
+              amp.gain.exponentialRampToValueAtTime(0.0001, e);
+              osc.connect(amp);
+              amp.connect(ac.destination);
+              osc.start(s);
+              osc.stop(e + 0.01);
+            } catch {}
+          });
+        }
+
+        return {
+          isEnabled: () => enabled,
+          toggle: () => {
+            enabled = !enabled;
+            if (enabled) playSeq([{ f: 523, d: 0.06 }, { f: 659, d: 0.09, dl: 0.05 }]);
+            return enabled;
+          },
+          tap:       () => playSeq([{ f: 420, ef: 300, d: 0.045, t: "triangle", g: 0.045 }]),
+          ready:     () => playSeq([{ f: 440, d: 0.06 }, { f: 660, d: 0.11, dl: 0.05, t: "triangle" }]),
+          unready:   () => playSeq([{ f: 440, ef: 290, d: 0.09, t: "triangle" }]),
+          emote:     () => playSeq([{ f: 340, ef: 700, d: 0.07, t: "sine" }]),
+          join:      () => playSeq([{ f: 520, d: 0.06 }, { f: 780, d: 0.08, dl: 0.05 }]),
+          kick:      () => playSeq([{ f: 300, ef: 140, d: 0.1, t: "sawtooth", g: 0.04 }]),
+          chat:      () => playSeq([{ f: 680, d: 0.055 }, { f: 880, d: 0.07, dl: 0.04 }]),
+          equip:     () => playSeq([{ f: 523, d: 0.06 }, { f: 659, d: 0.06, dl: 0.05 }, { f: 1046, d: 0.12, dl: 0.1 }]),
+          countdown: () => playSeq([{ f: 587, d: 0.09, t: "triangle", g: 0.06 }]),
+          launch:    () => playSeq([{ f: 523, d: 0.08 }, { f: 659, d: 0.08, dl: 0.06 }, { f: 784, d: 0.09, dl: 0.12 }, { f: 1046, d: 0.22, dl: 0.18 }])
+        };
+      })();
+
+      /* ======================================================================
+         3. ROOM_STATE — Local Mock State & Centralized Timer Cleanup
+         ====================================================================== */
+      const activeTimers = new Set();
+      function scheduleTimer(fn, ms) {
+        const id = window.setTimeout(() => {
+          activeTimers.delete(id);
+          fn();
+        }, ms);
+        activeTimers.add(id);
+        return id;
+      }
+      function clearAllTimers() {
+        activeTimers.forEach((id) => window.clearTimeout(id));
+        activeTimers.clear();
+      }
+
+      function createInitialState() {
+        return {
+          roomCode: "PV-84K9",
+          viewRole: "host",
+          gameId: "trivia-clash",
+          rounds: 5,
+          timer: 30,
+          players: [
+            { id: "me",   name: "Garage", mascot: "cyber-fox",    aura: "emerald-pulse", isHost: true,  isMe: true,  ready: true },
+            { id: "bot1", name: "Nova",   mascot: "astro-bot",    aura: "frost-halo",    isHost: false, isMe: false, ready: true },
+            { id: "bot2", name: "Vex",    mascot: "neon-cat",     aura: "cyber-violet",  isHost: false, isMe: false, ready: false },
+            { id: "bot3", name: "Kairo",  mascot: "frost-dragon", aura: "solar-crown",   isHost: false, isMe: false, ready: false }
+          ],
+          messages: [
+            { type: "sys", text: "Local Demo Room PV-84K9 ready (simulated bots, not live multiplayer)." },
+            { type: "msg", author: "Nova", isMe: false, text: "Yo! Tap your card to test the 10 mascots & 5 auras ✨" }
+          ],
+          unreadCount: 1,
+          chatOpen: false,
+          draftMascot: "cyber-fox",
+          draftAura: "emerald-pulse",
+          draftGameId: "trivia-clash",
+          draftRounds: 5,
+          draftTimer: 30,
+          nextBotIdx: 3,
+          toastTimer: null
+        };
+      }
+
+      let state = createInitialState();
+
+      /* ======================================================================
+         4. ROOM_CONTROLLER — DOM Rendering & Local Mock Interactions
+         ====================================================================== */
+      const $ = (id) => document.getElementById(id);
+
+      function isReducedMotion() {
+        return document.documentElement.classList.contains("pv-reduce-motion") ||
+          Boolean(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+      }
+
+      function getMascot(id) {
+        return ROOM_DATA.MASCOTS.find((m) => m.id === id) || ROOM_DATA.MASCOTS[0];
+      }
+
+      function getAura(id) {
+        return ROOM_DATA.AURAS.find((a) => a.id === id) || ROOM_DATA.AURAS[0];
+      }
+
+      function getGame(id) {
+        return ROOM_DATA.GAMES.find((g) => g.id === id) || ROOM_DATA.GAMES[0];
+      }
+
+      function escapeHtml(str) {
+        return String(str).replace(/[&<>"']/g, (ch) => ({
+          "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;"
+        }[ch]));
+      }
+
+      function showToast(msg) {
+        const el = $("room-toast");
+        if (!el) return;
+        el.textContent = msg;
+        el.classList.add("pv-room-toast--visible");
+        if (state.toastTimer) window.clearTimeout(state.toastTimer);
+        state.toastTimer = window.setTimeout(() => {
+          el.classList.remove("pv-room-toast--visible");
+        }, 2100);
+      }
+
+      function spawnSparks(anchorEl) {
+        if (!anchorEl || isReducedMotion()) return;
+        const rect = anchorEl.getBoundingClientRect();
+        const cx = rect.left + rect.width / 2;
+        const cy = rect.top + rect.height / 2;
+        const colors = ["#34d399", "#22d3ee", "#fbbf24", "#a78bfa"];
+        for (let i = 0; i < 8; i += 1) {
+          const dot = document.createElement("span");
+          dot.className = "pv-room-spark";
+          const angle = (Math.PI * 2 * i) / 8;
+          const dist = 28 + Math.random() * 20;
+          dot.style.left = cx + "px";
+          dot.style.top = cy + "px";
+          dot.style.background = colors[i % colors.length];
+          dot.style.setProperty("--sx", Math.cos(angle) * dist + "px");
+          dot.style.setProperty("--sy", Math.sin(angle) * dist + "px");
+          document.body.appendChild(dot);
+          scheduleTimer(() => dot.remove(), 540);
+        }
+      }
+
+      function triggerCardEmote(playerId, emoji) {
+        const card = document.querySelector(`[data-player-id="${playerId}"]`);
+        if (!card) return;
+        const bubble = document.createElement("span");
+        bubble.className = "pv-room-emote-bubble";
+        bubble.textContent = emoji;
+        card.appendChild(bubble);
+        scheduleTimer(() => bubble.remove(), 1260);
+
+        if (!isReducedMotion()) {
+          const wave = document.createElement("span");
+          wave.className = "pv-room-shockwave";
+          card.appendChild(wave);
+          scheduleTimer(() => wave.remove(), 540);
+        }
+      }
+
+      function pushSystemMessage(text) {
+        state.messages.push({ type: "sys", text });
+        if (!state.chatOpen) state.unreadCount += 1;
+        renderChat();
+      }
+
+      function renderAll() {
+        const isHost = state.viewRole === "host";
+        const game = getGame(state.gameId);
+        const me = state.players.find((p) => p.isMe);
+        const readyCount = state.players.filter((p) => p.ready).length;
+        const pct = state.players.length ? Math.round((readyCount / state.players.length) * 100) : 0;
+
+        $("room-code-text").textContent = state.roomCode;
+        $("room-player-count").textContent = `${state.players.length}/${ROOM_DATA.MAX_PLAYERS}`;
+        $("room-game-emblem").textContent = game.icon;
+        $("room-game-title").textContent = game.name;
+        $("room-setting-rounds").textContent = `${state.rounds} Rounds`;
+        $("room-setting-timer").textContent = `${state.timer}s Turn`;
+        $("room-btn-change-game").hidden = !isHost;
+        $("room-host-hint").textContent = isHost ? "Host Controls Active" : "Guest View";
+
+        $("room-ready-text").textContent = `${readyCount} / ${state.players.length} Ready`;
+        $("room-ready-fill").style.width = `${pct}%`;
+
+        const roleBtn = $("demo-role-toggle");
+        roleBtn.textContent = isHost ? "View: Host" : "View: Guest";
+
+        const soundBtn = $("room-btn-sound");
+        const sOn = ROOM_SFX.isEnabled();
+        soundBtn.textContent = sOn ? "🔊" : "🔇";
+        soundBtn.setAttribute("aria-pressed", String(sOn));
+        soundBtn.classList.toggle("pv-room-icon-btn--active", sOn);
+
+        const primaryBtn = $("room-btn-primary");
+        if (isHost) {
+          primaryBtn.className = "pv-room-primary-cta";
+          primaryBtn.textContent = readyCount === state.players.length && state.players.length >= 2
+            ? "🚀 Start Game"
+            : `🚀 Start Game (${readyCount}/${state.players.length} Ready)`;
+          primaryBtn.disabled = state.players.length < 2;
+        } else {
+          const amReady = Boolean(me && me.ready);
+          primaryBtn.className = amReady ? "pv-room-primary-cta pv-room-primary-cta--ready" : "pv-room-primary-cta";
+          primaryBtn.textContent = amReady ? "✓ Ready! (Tap to Cancel)" : "⚡ Ready Up";
+          primaryBtn.disabled = false;
+        }
+
+        renderRoster();
+        renderChat();
+      }
+
+      function renderRoster() {
+        const grid = $("room-roster-grid");
+        const isHost = state.viewRole === "host";
+        let html = "";
+
+        state.players.forEach((p) => {
+          const mascot = getMascot(p.mascot);
+          const classes = [
+            "pv-room-slot",
+            p.isMe ? "pv-room-slot--me" : "",
+            p.ready ? "pv-room-slot--ready" : ""
+          ].filter(Boolean).join(" ");
+
+          html += `
+            <div class="${classes}" data-player-id="${p.id}" ${p.isMe ? 'role="button" tabindex="0" title="Tap to customize avatar & aura"' : ""}>
+              ${isHost && !p.isMe ? `<button type="button" class="pv-room-kick-btn" data-kick-id="${p.id}" aria-label="Kick ${escapeHtml(p.name)}">✕</button>` : ""}
+              <div class="pv-room-avatar-wrap">
+                ${p.isHost ? `<span class="pv-room-crown" aria-label="Host">👑</span>` : ""}
+                <div class="pv-room-aura pv-room-aura--${p.aura}"></div>
+                <div class="pv-room-avatar-inner">${mascot.svg}</div>
+              </div>
+              <div class="pv-room-player-info">
+                <div class="pv-room-player-name">${escapeHtml(p.name)}${p.isMe ? " (You)" : ""}</div>
+                <div class="pv-room-player-role">${escapeHtml(mascot.name)}</div>
+                <span class="pv-room-status-pill ${p.ready ? "pv-room-status-pill--ready" : "pv-room-status-pill--wait"}">
+                  ${p.ready ? "✓ Ready" : "Waiting"}
+                </span>
+              </div>
+            </div>
+          `;
+        });
+
+        for (let i = state.players.length; i < ROOM_DATA.MAX_PLAYERS; i += 1) {
+          html += `
+            <button type="button" class="pv-room-slot pv-room-slot--open pv-room-slot--open-btn" data-open-slot="true">
+              <span style="font-size:1.1rem;">＋</span>
+              <span>Open Slot</span>
+            </button>
+          `;
+        }
+        grid.innerHTML = html;
+      }
+
+      function renderEmoteBar() {
+        $("room-emote-list").innerHTML = ROOM_DATA.EMOTES.map(
+          (em) => `<button type="button" class="pv-room-emote-btn" data-emote="${em}" aria-label="Send ${em} emote">${em}</button>`
+        ).join("");
+      }
+
+      function renderChat() {
+        const badge = $("room-chat-badge");
+        badge.hidden = state.unreadCount <= 0;
+        badge.textContent = String(state.unreadCount);
+
+        const feed = $("room-chat-feed");
+        feed.innerHTML = state.messages.map((m) => {
+          if (m.type === "sys") {
+            return `<div class="pv-room-chat-sys">${escapeHtml(m.text)}</div>`;
+          }
+          return `
+            <div class="pv-room-chat-msg ${m.isMe ? "pv-room-chat-msg--me" : ""}">
+              <div class="pv-room-chat-author">${escapeHtml(m.author)}</div>
+              <div class="pv-room-chat-text">${escapeHtml(m.text)}</div>
+            </div>
+          `;
+        }).join("");
+        feed.scrollTop = feed.scrollHeight;
+      }
+
+      function renderAvatarModal() {
+        const mascot = getMascot(state.draftMascot);
+        const aura = getAura(state.draftAura);
+        $("avatar-live-preview").innerHTML = `
+          <div class="pv-room-aura pv-room-aura--${aura.id}"></div>
+          <div class="pv-room-avatar-inner">${mascot.svg}</div>
+        `;
+        $("avatar-preview-name").textContent = mascot.name;
+        $("avatar-preview-aura").textContent = `${aura.name} Aura`;
+
+        $("avatar-mascot-grid").innerHTML = ROOM_DATA.MASCOTS.map((m) => `
+          <button type="button" class="pv-room-mascot-option ${m.id === state.draftMascot ? "pv-room-mascot-option--selected" : ""}" data-pick-mascot="${m.id}">
+            ${m.svg}
+            <span>${escapeHtml(m.name)}</span>
+          </button>
+        `).join("");
+
+        $("avatar-aura-list").innerHTML = ROOM_DATA.AURAS.map((a) => `
+          <button type="button" class="pv-room-aura-option ${a.id === state.draftAura ? "pv-room-aura-option--selected" : ""}" data-pick-aura="${a.id}">
+            <span class="pv-room-aura-dot" style="background:${a.dot};"></span>
+            <span>${escapeHtml(a.name)}</span>
+          </button>
+        `).join("");
+      }
+
+      function renderGameModal() {
+        $("game-options-list").innerHTML = ROOM_DATA.GAMES.map((g) => `
+          <button type="button" class="pv-room-game-option ${g.id === state.draftGameId ? "pv-room-game-option--selected" : ""}" data-pick-game="${g.id}">
+            <span style="font-size:1.5rem;">${g.icon}</span>
+            <div>
+              <div style="font-weight:800;font-size:0.9rem;">${escapeHtml(g.name)}</div>
+              <div style="font-size:0.74rem;color:#6ee7b7;">${escapeHtml(g.desc)}</div>
+            </div>
+          </button>
+        `).join("");
+
+        $("game-rounds-row").innerHTML = ROOM_DATA.ROUND_OPTIONS.map((r) => `
+          <button type="button" class="pv-room-seg-btn ${r === state.draftRounds ? "pv-room-seg-btn--selected" : ""}" data-pick-rounds="${r}">${r} Rounds</button>
+        `).join("");
+
+        $("game-timer-row").innerHTML = ROOM_DATA.TIMER_OPTIONS.map((t) => `
+          <button type="button" class="pv-room-seg-btn ${t === state.draftTimer ? "pv-room-seg-btn--selected" : ""}" data-pick-timer="${t}">${t}s</button>
+        `).join("");
+      }
+
+      function addBot() {
+        if (state.players.length >= ROOM_DATA.MAX_PLAYERS) {
+          showToast("Room is full (10/10)");
+          return;
+        }
+        const tpl = ROOM_DATA.BOT_POOL[state.nextBotIdx % ROOM_DATA.BOT_POOL.length];
+        state.nextBotIdx += 1;
+        const bot = {
+          id: "bot-" + Date.now() + "-" + state.nextBotIdx,
+          name: tpl.name,
+          mascot: tpl.mascot,
+          aura: tpl.aura,
+          isHost: false,
+          isMe: false,
+          ready: Math.random() > 0.35
+        };
+        state.players.push(bot);
+        ROOM_SFX.join();
+        pushSystemMessage(`${bot.name} joined the local demo squad.`);
+        renderAll();
+      }
+
+      function sendChatMessage(rawText) {
+        const text = rawText.trim();
+        if (!text) return;
+        const me = state.players.find((p) => p.isMe);
+        state.messages.push({ type: "msg", author: me ? me.name : "You", isMe: true, text });
+        ROOM_SFX.chat();
+        renderChat();
+
+        const bots = state.players.filter((p) => !p.isMe);
+        if (!bots.length) return;
+        const lower = text.toLowerCase();
+        const key = Object.keys(ROOM_DATA.BOT_REPLIES).find((k) => k !== "default" && lower.includes(k)) || "default";
+        const pool = ROOM_DATA.BOT_REPLIES[key];
+        const reply = pool[Math.floor(Math.random() * pool.length)];
+        const bot = bots[Math.floor(Math.random() * bots.length)];
+
+        scheduleTimer(() => {
+          state.messages.push({ type: "msg", author: bot.name, isMe: false, text: reply });
+          if (!state.chatOpen) state.unreadCount += 1;
+          ROOM_SFX.chat();
+          renderChat();
+        }, 650);
+      }
+
+      function runLaunchSequence() {
+        const overlay = $("room-launch-overlay");
+        const numEl = $("room-launch-num");
+        const game = getGame(state.gameId);
+        $("room-launch-title").textContent = `${game.icon} ${game.name} • ${state.rounds} Rounds (${state.timer}s)`;
+        $("room-launch-squad").innerHTML = state.players.map((p) => `
+          <div class="pv-room-avatar-wrap">
+            <div class="pv-room-aura pv-room-aura--${p.aura}"></div>
+            <div class="pv-room-avatar-inner">${getMascot(p.mascot).svg}</div>
+          </div>
+        `).join("");
+
+        overlay.hidden = false;
+        const steps = ["3", "2", "1", "GO!"];
+        steps.forEach((label, idx) => {
+          scheduleTimer(() => {
+            numEl.textContent = label;
+            numEl.style.animation = "none";
+            void numEl.offsetWidth;
+            numEl.style.animation = "";
+            if (label === "GO!") {
+              ROOM_SFX.launch();
+              spawnSparks(numEl);
+            } else {
+              ROOM_SFX.countdown();
+            }
+          }, idx * 820);
+        });
+
+        scheduleTimer(() => {
+          overlay.hidden = true;
+          showToast(`Demo match launched: ${game.name}`);
+          pushSystemMessage(`Demo launch completed for ${game.name}.`);
+        }, steps.length * 820 + 650);
+      }
+
+      function openModal(id) {
+        $(id).hidden = false;
+        ROOM_SFX.tap();
+      }
+
+      function closeModal(id) {
+        $(id).hidden = true;
+        if (id === "room-modal-chat") state.chatOpen = false;
+      }
+
+      function bindEvents() {
+        $("room-btn-leave").addEventListener("click", () => {
+          clearAllTimers();
+          ROOM_SFX.tap();
+          showToast("Leave clicked (returns to Lobby in Phase D3.2 integration)");
+        });
+
+        $("room-btn-code").addEventListener("click", async () => {
+          ROOM_SFX.tap();
+          try { await navigator.clipboard.writeText(state.roomCode); } catch {}
+          spawnSparks($("room-btn-code"));
+          showToast(`Copied room code: ${state.roomCode}`);
+        });
+
+        $("room-btn-sound").addEventListener("click", () => {
+          const on = ROOM_SFX.toggle();
+          renderAll();
+          showToast(on ? "Room SFX enabled" : "Room SFX muted");
+        });
+
+        $("room-btn-avatar").addEventListener("click", () => {
+          const me = state.players.find((p) => p.isMe);
+          state.draftMascot = me.mascot;
+          state.draftAura = me.aura;
+          renderAvatarModal();
+          openModal("room-modal-avatar");
+        });
+
+        $("room-btn-change-game").addEventListener("click", () => {
+          state.draftGameId = state.gameId;
+          state.draftRounds = state.rounds;
+          state.draftTimer = state.timer;
+          renderGameModal();
+          openModal("room-modal-game");
+        });
+
+        $("room-btn-chat").addEventListener("click", () => {
+          state.chatOpen = true;
+          state.unreadCount = 0;
+          renderChat();
+          openModal("room-modal-chat");
+        });
+
+        $("room-btn-primary").addEventListener("click", () => {
+          if (state.viewRole === "host") {
+            runLaunchSequence();
+          } else {
+            const me = state.players.find((p) => p.isMe);
+            me.ready = !me.ready;
+            me.ready ? ROOM_SFX.ready() : ROOM_SFX.unready();
+            if (me.ready) spawnSparks($("room-btn-primary"));
+            renderAll();
+          }
+        });
+
+        $("demo-role-toggle").addEventListener("click", () => {
+          state.viewRole = state.viewRole === "host" ? "guest" : "host";
+          const me = state.players.find((p) => p.isMe);
+          if (me) me.isHost = state.viewRole === "host";
+          if (state.players[1]) state.players[1].isHost = state.viewRole === "guest";
+          ROOM_SFX.tap();
+          renderAll();
+        });
+
+        $("demo-add-bot").addEventListener("click", addBot);
+
+        $("demo-ready-all").addEventListener("click", () => {
+          state.players.forEach((p) => { p.ready = true; });
+          ROOM_SFX.ready();
+          spawnSparks($("room-ready-fill"));
+          renderAll();
+        });
+
+        $("demo-emote-wave").addEventListener("click", () => {
+          ROOM_SFX.emote();
+          state.players.forEach((p, idx) => {
+            const em = ROOM_DATA.EMOTES[idx % ROOM_DATA.EMOTES.length];
+            scheduleTimer(() => triggerCardEmote(p.id, em), idx * 120);
+          });
+        });
+
+        $("demo-motion-toggle").addEventListener("click", () => {
+          const reduced = document.documentElement.classList.toggle("pv-reduce-motion");
+          $("demo-motion-toggle").textContent = reduced ? "Motion: Reduced" : "Motion: Full";
+          $("demo-motion-toggle").classList.toggle("pv-room-chip-btn--active", reduced);
+          showToast(reduced ? "Reduced motion enabled" : "Full motion restored");
+        });
+
+        $("demo-reset").addEventListener("click", () => {
+          clearAllTimers();
+          state = createInitialState();
+          ROOM_SFX.tap();
+          renderAll();
+          showToast("Demo room reset");
+        });
+
+        $("room-emote-list").addEventListener("click", (e) => {
+          const btn = e.target.closest("[data-emote]");
+          if (!btn) return;
+          const emoji = btn.dataset.emote;
+          ROOM_SFX.emote();
+          triggerCardEmote("me", emoji);
+          spawnSparks(btn);
+          const bots = state.players.filter((p) => !p.isMe);
+          if (bots.length) {
+            const bot = bots[Math.floor(Math.random() * bots.length)];
+            scheduleTimer(() => triggerCardEmote(bot.id, emoji), 480);
+          }
+        });
+
+        $("room-roster-grid").addEventListener("click", (e) => {
+          const kickBtn = e.target.closest("[data-kick-id]");
+          if (kickBtn) {
+            const targetId = kickBtn.dataset.kickId;
+            const target = state.players.find((p) => p.id === targetId);
+            state.players = state.players.filter((p) => p.id !== targetId);
+            ROOM_SFX.kick();
+            if (target) pushSystemMessage(`${target.name} was removed by host.`);
+            renderAll();
+            return;
+          }
+          if (e.target.closest("[data-open-slot]")) {
+            addBot();
+            return;
+          }
+          const myCard = e.target.closest('[data-player-id="me"]');
+          if (myCard) $("room-btn-avatar").click();
+        });
+
+        $("avatar-mascot-grid").addEventListener("click", (e) => {
+          const btn = e.target.closest("[data-pick-mascot]");
+          if (!btn) return;
+          state.draftMascot = btn.dataset.pickMascot;
+          ROOM_SFX.tap();
+          renderAvatarModal();
+        });
+
+        $("avatar-aura-list").addEventListener("click", (e) => {
+          const btn = e.target.closest("[data-pick-aura]");
+          if (!btn) return;
+          state.draftAura = btn.dataset.pickAura;
+          ROOM_SFX.tap();
+          renderAvatarModal();
+        });
+
+        $("avatar-btn-equip").addEventListener("click", () => {
+          const me = state.players.find((p) => p.isMe);
+          me.mascot = state.draftMascot;
+          me.aura = state.draftAura;
+          ROOM_SFX.equip();
+          spawnSparks($("avatar-btn-equip"));
+          closeModal("room-modal-avatar");
+          renderAll();
+          showToast(`Equipped ${getMascot(me.mascot).name}!`);
+        });
+
+        $("game-options-list").addEventListener("click", (e) => {
+          const btn = e.target.closest("[data-pick-game]");
+          if (!btn) return;
+          state.draftGameId = btn.dataset.pickGame;
+          ROOM_SFX.tap();
+          renderGameModal();
+        });
+
+        $("game-rounds-row").addEventListener("click", (e) => {
+          const btn = e.target.closest("[data-pick-rounds]");
+          if (!btn) return;
+          state.draftRounds = Number(btn.dataset.pickRounds);
+          ROOM_SFX.tap();
+          renderGameModal();
+        });
+
+        $("game-timer-row").addEventListener("click", (e) => {
+          const btn = e.target.closest("[data-pick-timer]");
+          if (!btn) return;
+          state.draftTimer = Number(btn.dataset.pickTimer);
+          ROOM_SFX.tap();
+          renderGameModal();
+        });
+
+        $("game-btn-apply").addEventListener("click", () => {
+          state.gameId = state.draftGameId;
+          state.rounds = state.draftRounds;
+          state.timer = state.draftTimer;
+          ROOM_SFX.ready();
+          closeModal("room-modal-game");
+          const g = getGame(state.gameId);
+          pushSystemMessage(`Host switched mode to ${g.name} (${state.rounds} rounds, ${state.timer}s).`);
+          renderAll();
+          showToast(`Mode set: ${g.name}`);
+        });
+
+        $("room-quick-chips").innerHTML = ROOM_DATA.QUICK_CHATS.map(
+          (txt) => `<button type="button" class="pv-room-chip-btn" data-quick-chat="${escapeHtml(txt)}">${escapeHtml(txt)}</button>`
+        ).join("");
+
+        $("room-quick-chips").addEventListener("click", (e) => {
+          const btn = e.target.closest("[data-quick-chat]");
+          if (!btn) return;
+          sendChatMessage(btn.dataset.quickChat);
+        });
+
+        $("room-chat-form").addEventListener("submit", (e) => {
+          e.preventDefault();
+          const input = $("room-chat-input");
+          sendChatMessage(input.value);
+          input.value = "";
+        });
+
+        document.querySelectorAll("[data-close-modal]").forEach((btn) => {
+          btn.addEventListener("click", () => closeModal(btn.dataset.closeModal));
+        });
+
+        document.querySelectorAll(".pv-room-modal-backdrop").forEach((backdrop) => {
+          backdrop.addEventListener("click", (e) => {
+            if (e.target === backdrop) closeModal(backdrop.id);
+          });
+        });
+
+        document.addEventListener("keydown", (e) => {
+          if (e.key === "Escape") {
+            ["room-modal-avatar", "room-modal-game", "room-modal-chat"].forEach(closeModal);
+          }
+        });
+      }
+
+      renderEmoteBar();
+      bindEvents();
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
