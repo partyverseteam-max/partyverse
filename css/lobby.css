@@ -1,0 +1,637 @@
+/* ==========================================================================
+   PartyVerse — Phase D3.3: Cosmic Arcade Lobby Stylesheet (css/lobby.css)
+   Scoped strictly under #view-lobby. Aligned to css/tokens.css & D3.2.2 Room.
+   Zero global resets, zero :root overrides, zero impact on other views.
+   ========================================================================== */
+
+#view-lobby {
+  position: relative;
+  display: none;
+  flex-direction: column;
+  gap: var(--pv-space-16, 1rem);
+  width: 100%;
+  max-width: 100%;
+  overflow-x: hidden;
+}
+
+#view-lobby.is-active {
+  display: flex;
+}
+
+#view-lobby :is(button, input, a):focus-visible {
+  outline: var(--pv-focus-outline, 2px solid #42D6E8);
+  outline-offset: var(--pv-focus-offset, 2px);
+  box-shadow: var(--pv-focus-ring, 0 0 0 3px rgba(66, 214, 232, 0.34));
+}
+
+#view-lobby .pv-lobby-defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* 1. Cosmic Welcome & Player Identity Hero */
+#view-lobby .pv-lobby-hero {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--pv-radius-xl, 24px);
+  border: 1px solid var(--pv-brand-cyan-border, rgba(66, 214, 232, 0.4));
+  background:
+    radial-gradient(ellipse at 12% 0%, rgba(135, 87, 247, 0.28), transparent 58%),
+    radial-gradient(ellipse at 92% 100%, rgba(36, 198, 183, 0.22), transparent 56%),
+    linear-gradient(160deg, rgba(23, 29, 50, 0.96) 0%, rgba(17, 22, 41, 0.95) 100%);
+  padding: var(--pv-space-16, 1rem);
+  box-shadow: var(--pv-shadow-md, 0 8px 24px rgba(5, 7, 15, 0.34)), var(--pv-glow-violet);
+  display: flex;
+  flex-direction: column;
+  gap: 0.95rem;
+}
+
+#view-lobby .pv-lobby-hero::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(118deg, transparent 34%, rgba(243, 246, 252, 0.06) 50%, transparent 66%);
+  transform: translateX(-120%);
+  animation: pvLobbySweep 7s ease-in-out infinite;
+  pointer-events: none;
+}
+
+#view-lobby .pv-lobby-orb {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(46px);
+  opacity: 0.28;
+  pointer-events: none;
+  animation: pvLobbyDrift 12s ease-in-out infinite;
+}
+
+#view-lobby .pv-lobby-orb--a {
+  width: 190px;
+  height: 190px;
+  top: -70px;
+  right: -50px;
+  background: var(--pv-brand-violet, #8757F7);
+}
+
+#view-lobby .pv-lobby-orb--b {
+  width: 170px;
+  height: 170px;
+  bottom: -75px;
+  left: -45px;
+  background: var(--pv-brand-teal, #24C6B7);
+  animation-delay: -5s;
+}
+
+#view-lobby .pv-lobby-hero-top {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--pv-space-8, 0.5rem);
+}
+
+#view-lobby .pv-lobby-kicker {
+  font-size: 0.72rem;
+  font-weight: var(--pv-weight-extrabold, 800);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--pv-brand-cyan, #42D6E8);
+}
+
+#view-lobby .pv-lobby-hero-copy {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+#view-lobby .pv-lobby-title {
+  margin: 0;
+  font-size: var(--pv-text-2xl, clamp(1.4rem, 4.8vw, 1.85rem));
+  font-weight: var(--pv-weight-extrabold, 800);
+  letter-spacing: var(--pv-tracking-tight, -0.02em);
+  line-height: var(--pv-leading-tight, 1.2);
+  color: var(--pv-text-primary, #F3F6FC);
+}
+
+#view-lobby .pv-lobby-subtitle {
+  margin: 0;
+  font-size: var(--pv-text-sm, 0.875rem);
+  line-height: var(--pv-leading-normal, 1.5);
+  color: var(--pv-text-secondary, #A6B2CC);
+  max-width: 54ch;
+}
+
+/* Player Identity Bar inside Hero */
+#view-lobby .pv-lobby-identity {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--pv-space-12, 0.75rem);
+  padding: 0.65rem 0.8rem;
+  border-radius: var(--pv-radius-lg, 18px);
+  background: rgba(11, 13, 25, 0.62);
+  border: 1px solid var(--pv-border-default, #303A55);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+#view-lobby .pv-lobby-identity-left {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+  flex: 1;
+}
+
+#view-lobby .pv-lobby-avatar-wrap {
+  position: relative;
+  width: 52px;
+  height: 52px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+}
+
+#view-lobby .pv-lobby-avatar-aura {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: conic-gradient(from 0deg, #8757F7, #24C6B7, #42D6E8, #8757F7);
+  box-shadow: 0 0 16px rgba(135, 87, 247, 0.5);
+  animation: pvLobbySpin 6s linear infinite;
+}
+
+#view-lobby .pv-lobby-avatar-core {
+  position: relative;
+  z-index: 1;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 30% 25%, #242D4A, #0B0D19);
+  display: grid;
+  place-items: center;
+  font-size: 1.45rem;
+}
+
+#view-lobby .pv-lobby-identity-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+#view-lobby .pv-lobby-player-kicker {
+  font-size: 0.68rem;
+  font-weight: var(--pv-weight-bold, 700);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--pv-brand-teal, #24C6B7);
+}
+
+#view-lobby .pv-lobby-player-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  min-width: 0;
+}
+
+#view-lobby .pv-lobby-player-name {
+  font-size: 0.98rem;
+  font-weight: var(--pv-weight-extrabold, 800);
+  color: var(--pv-text-primary, #F3F6FC);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+#view-lobby .pv-lobby-code-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: var(--pv-radius-pill, 9999px);
+  background: var(--pv-brand-violet-soft, rgba(135, 87, 247, 0.16));
+  border: 1px solid var(--pv-brand-violet-border, rgba(135, 87, 247, 0.42));
+  font-family: var(--pv-font-mono);
+  font-size: 0.7rem;
+  font-weight: var(--pv-weight-bold, 700);
+  letter-spacing: 0.08em;
+  color: #D9C8FF;
+  white-space: nowrap;
+}
+
+#view-lobby .pv-lobby-code-badge[hidden] {
+  display: none !important;
+}
+
+#view-lobby .pv-lobby-profile-btn {
+  flex-shrink: 0;
+  min-height: var(--pv-touch-min, 44px);
+  padding: 0 0.9rem;
+  border-radius: var(--pv-radius-sm, 10px);
+  border: 1px solid var(--pv-brand-cyan-border, rgba(66, 214, 232, 0.4));
+  background: var(--pv-surface-elevated, #202842);
+  color: var(--pv-text-primary, #F3F6FC);
+  font-size: 0.82rem;
+  font-weight: var(--pv-weight-bold, 700);
+  transition: transform var(--pv-duration-fast, 150ms) var(--pv-ease-out);
+}
+
+#view-lobby .pv-lobby-profile-btn:active {
+  transform: scale(0.97);
+}
+
+/* 2. Featured Create Room & Join Room Action Deck */
+#view-lobby .pv-lobby-actions-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--pv-space-12, 0.75rem);
+}
+
+#view-lobby .pv-lobby-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.95rem;
+  padding: 1.15rem;
+  border-radius: var(--pv-radius-lg, 18px);
+  background: linear-gradient(160deg, rgba(23, 29, 50, 0.96) 0%, rgba(17, 22, 41, 0.94) 100%);
+  border: 1px solid var(--pv-border-default, #303A55);
+  box-shadow: var(--pv-shadow-md, 0 8px 24px rgba(5, 7, 15, 0.34));
+}
+
+#view-lobby .pv-lobby-card--create {
+  border-color: var(--pv-brand-violet-border, rgba(135, 87, 247, 0.48));
+  background:
+    radial-gradient(circle at 100% 0%, rgba(135, 87, 247, 0.22), transparent 55%),
+    linear-gradient(160deg, rgba(32, 40, 66, 0.96) 0%, rgba(23, 29, 50, 0.96) 100%);
+  box-shadow: var(--pv-shadow-md, 0 8px 24px rgba(5, 7, 15, 0.34)), var(--pv-glow-violet);
+}
+
+#view-lobby .pv-lobby-card--join {
+  border-color: var(--pv-brand-teal-border, rgba(36, 198, 183, 0.42));
+  background:
+    radial-gradient(circle at 100% 0%, rgba(36, 198, 183, 0.16), transparent 55%),
+    linear-gradient(160deg, rgba(23, 29, 50, 0.96) 0%, rgba(17, 22, 41, 0.95) 100%);
+}
+
+#view-lobby .pv-lobby-card-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.85rem;
+}
+
+#view-lobby .pv-lobby-card-icon {
+  width: 46px;
+  height: 46px;
+  border-radius: var(--pv-radius-md, 14px);
+  display: grid;
+  place-items: center;
+  font-size: 1.35rem;
+  flex-shrink: 0;
+}
+
+#view-lobby .pv-lobby-card-icon--create {
+  background: linear-gradient(135deg, rgba(135, 87, 247, 0.28), rgba(66, 214, 232, 0.2));
+  border: 1px solid var(--pv-brand-violet-border, rgba(135, 87, 247, 0.42));
+}
+
+#view-lobby .pv-lobby-card-icon--join {
+  background: linear-gradient(135deg, rgba(36, 198, 183, 0.24), rgba(66, 214, 232, 0.2));
+  border: 1px solid var(--pv-brand-cyan-border, rgba(66, 214, 232, 0.4));
+}
+
+#view-lobby .pv-lobby-card-head {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+#view-lobby .pv-lobby-card-title-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+#view-lobby .pv-lobby-card-title {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: var(--pv-weight-extrabold, 800);
+  color: var(--pv-text-primary, #F3F6FC);
+}
+
+#view-lobby .pv-lobby-card-desc {
+  margin: 0;
+  font-size: 0.85rem;
+  line-height: 1.45;
+  color: var(--pv-text-secondary, #A6B2CC);
+}
+
+#view-lobby .pv-lobby-status-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: var(--pv-radius-pill, 9999px);
+  background: var(--pv-color-warning-soft, rgba(255, 190, 98, 0.14));
+  border: 1px solid var(--pv-color-warning-border, rgba(255, 190, 98, 0.38));
+  color: var(--pv-color-warning-text, #FFD99E);
+  font-size: 0.68rem;
+  font-weight: var(--pv-weight-extrabold, 800);
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+}
+
+#view-lobby .pv-lobby-cta {
+  min-height: var(--pv-touch-comfortable, 48px);
+  font-weight: var(--pv-weight-extrabold, 800);
+  border: 1px solid var(--pv-brand-cyan-border, rgba(66, 214, 232, 0.45));
+}
+
+/* Join Room Form (Android Keyboard Safe: 16px input) */
+#view-lobby .pv-lobby-join-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pv-space-8, 0.5rem);
+}
+
+#view-lobby .pv-lobby-code-input {
+  flex: 1 1 160px;
+  min-width: 0;
+  min-height: var(--pv-touch-comfortable, 48px);
+  font-size: 16px;
+  text-transform: uppercase;
+  background: var(--pv-surface-input, #0E1222);
+  border: 1px solid var(--pv-border-default, #303A55);
+}
+
+#view-lobby .pv-lobby-join-btn {
+  flex: 0 0 auto;
+  min-height: var(--pv-touch-comfortable, 48px);
+  padding: 0 1.1rem;
+  border-color: var(--pv-brand-cyan-border, rgba(66, 214, 232, 0.42));
+  background: linear-gradient(135deg, rgba(36, 198, 183, 0.22), rgba(32, 40, 66, 0.96));
+  font-weight: var(--pv-weight-extrabold, 800);
+}
+
+/* 3. Six Canonical Game Showcases */
+#view-lobby .pv-lobby-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+#view-lobby .pv-lobby-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--pv-space-8, 0.5rem);
+}
+
+#view-lobby .pv-lobby-section-title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: var(--pv-weight-extrabold, 800);
+  color: var(--pv-text-primary, #F3F6FC);
+}
+
+#view-lobby .pv-lobby-games-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+#view-lobby .pv-lobby-game-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  padding: 0.9rem;
+  border-radius: var(--pv-radius-lg, 18px);
+  background: linear-gradient(160deg, rgba(23, 29, 50, 0.95) 0%, rgba(17, 22, 41, 0.94) 100%);
+  border: 1px solid var(--pv-border-default, #303A55);
+  box-shadow: var(--pv-shadow-sm, 0 2px 8px rgba(5, 7, 15, 0.28));
+  transition:
+    transform var(--pv-duration-fast, 150ms) var(--pv-ease-out),
+    border-color var(--pv-duration-fast, 150ms) var(--pv-ease-out),
+    box-shadow var(--pv-duration-fast, 150ms) var(--pv-ease-out);
+}
+
+#view-lobby .pv-lobby-game-card:hover {
+  border-color: var(--pv-brand-cyan-border, rgba(66, 214, 232, 0.45));
+  box-shadow: var(--pv-glow-cyan);
+  transform: translateY(-2px);
+}
+
+#view-lobby .pv-lobby-game-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.45rem;
+}
+
+#view-lobby .pv-lobby-game-portal {
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  padding: 2px;
+  background: conic-gradient(from 0deg, #8757F7, #42D6E8, #24C6B7, #8757F7);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  box-shadow: 0 6px 16px rgba(135, 87, 247, 0.28);
+}
+
+#view-lobby .pv-lobby-game-portal-inner {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: var(--pv-bg-base, #0B0D19);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+
+#view-lobby .pv-lobby-game-portal-inner svg {
+  width: 42px;
+  height: 42px;
+  display: block;
+}
+
+#view-lobby .pv-lobby-game-title {
+  margin: 0;
+  font-size: 0.92rem;
+  font-weight: var(--pv-weight-extrabold, 800);
+  line-height: 1.25;
+  color: var(--pv-text-primary, #F3F6FC);
+}
+
+#view-lobby .pv-lobby-game-desc {
+  margin: 0;
+  font-size: 0.78rem;
+  line-height: 1.4;
+  color: var(--pv-text-secondary, #A6B2CC);
+  flex: 1;
+}
+
+#view-lobby .pv-lobby-game-btn {
+  width: 100%;
+  min-height: var(--pv-touch-min, 44px);
+  padding: 0 0.75rem;
+  border-radius: var(--pv-radius-sm, 10px);
+  border: 1px solid var(--pv-border-default, #303A55);
+  background: var(--pv-surface-elevated, #202842);
+  color: var(--pv-text-primary, #F3F6FC);
+  font-size: 0.78rem;
+  font-weight: var(--pv-weight-bold, 700);
+  cursor: pointer;
+  transition:
+    border-color var(--pv-duration-fast, 150ms) var(--pv-ease-out),
+    background-color var(--pv-duration-fast, 150ms) var(--pv-ease-out);
+}
+
+#view-lobby .pv-lobby-game-btn:hover {
+  border-color: var(--pv-brand-cyan-border, rgba(66, 214, 232, 0.45));
+}
+
+/* 4. Recent Activity & Quick Shortcuts */
+#view-lobby .pv-lobby-bottom-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+}
+
+#view-lobby .pv-lobby-recent-card {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 1rem;
+  border-radius: var(--pv-radius-lg, 18px);
+  background: rgba(17, 22, 41, 0.65);
+  border: 1px dashed var(--pv-border-strong, #435074);
+}
+
+#view-lobby .pv-lobby-recent-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: var(--pv-radius-md, 14px);
+  background: var(--pv-surface-card, #171D32);
+  border: 1px solid var(--pv-border-default, #303A55);
+  display: grid;
+  place-items: center;
+  font-size: 1.25rem;
+  flex-shrink: 0;
+}
+
+#view-lobby .pv-lobby-recent-title {
+  margin: 0;
+  font-size: 0.92rem;
+  font-weight: var(--pv-weight-bold, 700);
+  color: var(--pv-text-primary, #F3F6FC);
+}
+
+#view-lobby .pv-lobby-recent-desc {
+  margin: 0.2rem 0 0;
+  font-size: 0.8rem;
+  line-height: 1.4;
+  color: var(--pv-text-secondary, #A6B2CC);
+}
+
+#view-lobby .pv-lobby-shortcuts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6rem;
+}
+
+#view-lobby .pv-lobby-shortcut-btn {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-height: var(--pv-touch-comfortable, 48px);
+  padding: 0.55rem 0.8rem;
+  border-radius: var(--pv-radius-md, 14px);
+  border: 1px solid var(--pv-border-default, #303A55);
+  background: var(--pv-surface-card, #171D32);
+  color: var(--pv-text-primary, #F3F6FC);
+  font-size: 0.82rem;
+  font-weight: var(--pv-weight-bold, 700);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color var(--pv-duration-fast, 150ms) var(--pv-ease-out),
+    background-color var(--pv-duration-fast, 150ms) var(--pv-ease-out);
+}
+
+#view-lobby .pv-lobby-shortcut-btn:hover {
+  border-color: var(--pv-brand-violet-border, rgba(135, 87, 247, 0.45));
+  background: var(--pv-surface-elevated, #202842);
+}
+
+/* Responsive Breakpoints */
+@media (max-width: 350px) {
+  #view-lobby .pv-lobby-games-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (min-width: 720px) {
+  #view-lobby .pv-lobby-hero {
+    padding: 1.35rem;
+  }
+
+  #view-lobby .pv-lobby-actions-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  #view-lobby .pv-lobby-games-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  #view-lobby .pv-lobby-shortcuts {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* Namespaced Keyframes */
+@keyframes pvLobbySweep {
+  0%, 62% { transform: translateX(-120%); }
+  100% { transform: translateX(140%); }
+}
+
+@keyframes pvLobbyDrift {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(14px, -12px) scale(1.06); }
+}
+
+@keyframes pvLobbySpin {
+  to { transform: rotate(360deg); }
+}
+
+/* Reduced Motion Compliance (OS + In-App html.pv-reduce-motion) */
+@media (prefers-reduced-motion: reduce) {
+  #view-lobby *,
+  #view-lobby *::before,
+  #view-lobby *::after {
+    animation: none !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+html.pv-reduce-motion #view-lobby *,
+html.pv-reduce-motion #view-lobby *::before,
+html.pv-reduce-motion #view-lobby *::after {
+  animation: none !important;
+  transition-duration: 0.01ms !important;
+}
