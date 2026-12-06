@@ -1,0 +1,991 @@
+/* ==========================================================================
+   PartyVerse — Stage D3.4.2: Cosmic Arcade Lobby Stylesheet (css/lobby.css)
+   Strictly scoped under #view-lobby. Aligned to verified css/tokens.css.
+   Zero global resets, zero :root overrides, zero impact on other views.
+   ========================================================================== */
+
+#view-lobby {
+  position: relative;
+  display: none;
+  flex-direction: column;
+  gap: var(--pv-space-16);
+  width: 100%;
+  max-width: 100%;
+  overflow-x: hidden;
+}
+
+#view-lobby.is-active {
+  display: flex;
+}
+
+#view-lobby [hidden] {
+  display: none !important;
+}
+
+#view-lobby :is(button, input, [tabindex]):focus-visible {
+  outline: var(--pv-focus-outline);
+  outline-offset: var(--pv-focus-offset);
+  box-shadow: var(--pv-focus-ring);
+}
+
+/* ==========================================================================
+   1. Welcome Hero & Large Interactive 3D Mascot Portal Stage
+   ========================================================================== */
+
+#view-lobby .pv-lobby-hero {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--pv-radius-xl);
+  border: 1px solid var(--pv-brand-cyan-border);
+  background:
+    radial-gradient(ellipse at 74% 22%, rgba(135, 87, 247, 0.34), transparent 56%),
+    radial-gradient(ellipse at 20% 86%, rgba(36, 198, 183, 0.24), transparent 54%),
+    linear-gradient(155deg, rgba(23, 29, 50, 0.97) 0%, rgba(11, 13, 25, 0.98) 100%);
+  padding: var(--pv-space-16);
+  box-shadow: var(--pv-shadow-lg), var(--pv-glow-violet);
+}
+
+#view-lobby .pv-lobby-skyline {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  opacity: 0.44;
+  z-index: 0;
+}
+
+#view-lobby .pv-lobby-sweep {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(116deg, transparent 35%, rgba(243, 246, 252, 0.06) 50%, transparent 65%);
+  transform: translateX(-120%);
+  animation: pvLobbySweep 8s ease-in-out infinite;
+  pointer-events: none;
+  z-index: 1;
+}
+
+#view-lobby .pv-lobby-hero-grid {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--pv-space-16);
+  align-items: center;
+}
+
+#view-lobby .pv-lobby-hero-copy {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pv-space-12);
+}
+
+#view-lobby .pv-lobby-badges {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--pv-space-8);
+}
+
+#view-lobby .pv-lobby-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--pv-space-4);
+  padding: 4px 10px;
+  border-radius: var(--pv-radius-pill);
+  font-size: var(--pv-text-xs);
+  font-weight: var(--pv-weight-extrabold);
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+}
+
+#view-lobby .pv-lobby-badge--cyan {
+  background: var(--pv-brand-cyan-soft);
+  border: 1px solid var(--pv-brand-cyan-border);
+  color: var(--pv-brand-cyan-hover);
+}
+
+#view-lobby .pv-lobby-badge--teal {
+  background: var(--pv-brand-teal-soft);
+  border: 1px solid var(--pv-brand-teal-border);
+  color: var(--pv-brand-teal-hover);
+}
+
+#view-lobby .pv-lobby-badge--violet {
+  background: var(--pv-brand-violet-soft);
+  border: 1px solid var(--pv-brand-violet-border);
+  color: #DDD0FF;
+}
+
+#view-lobby .pv-lobby-badge--demo {
+  background: var(--pv-color-warning-soft);
+  border: 1px dashed var(--pv-color-warning-border);
+  color: var(--pv-color-warning-text);
+}
+
+#view-lobby .pv-lobby-title {
+  margin: 0;
+  font-size: var(--pv-text-2xl);
+  font-weight: var(--pv-weight-extrabold);
+  letter-spacing: var(--pv-tracking-tight);
+  line-height: var(--pv-leading-tight);
+  color: var(--pv-text-primary);
+}
+
+#view-lobby .pv-lobby-title-accent {
+  background: var(--pv-gradient-brand);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+#view-lobby .pv-lobby-subtitle {
+  margin: 0;
+  font-size: var(--pv-text-sm);
+  line-height: var(--pv-leading-normal);
+  color: var(--pv-text-secondary);
+  max-width: 48ch;
+}
+
+#view-lobby .pv-lobby-identity-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--pv-space-8);
+}
+
+#view-lobby .pv-lobby-code-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--pv-space-8);
+  min-height: var(--pv-touch-min);
+  padding: 0 var(--pv-space-12);
+  border-radius: var(--pv-radius-sm);
+  border: 1px solid var(--pv-brand-violet-border);
+  background: var(--pv-surface-input);
+  font-family: var(--pv-font-mono);
+  font-size: var(--pv-text-xs);
+  font-weight: var(--pv-weight-extrabold);
+  letter-spacing: var(--pv-tracking-wide);
+  color: #E5D9FF;
+  cursor: pointer;
+  transition: transform var(--pv-duration-fast) var(--pv-ease-out), border-color var(--pv-duration-fast) var(--pv-ease-out);
+}
+
+#view-lobby .pv-lobby-code-btn[hidden] {
+  display: none !important;
+}
+
+#view-lobby .pv-lobby-code-btn:active {
+  transform: scale(0.96);
+}
+
+#view-lobby .pv-lobby-glass-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: var(--pv-touch-min);
+  padding: 0 var(--pv-space-12);
+  border-radius: var(--pv-radius-sm);
+  border: 1px solid var(--pv-brand-cyan-border);
+  background: var(--pv-surface-elevated);
+  color: var(--pv-text-primary);
+  font-size: var(--pv-text-xs);
+  font-weight: var(--pv-weight-extrabold);
+  cursor: pointer;
+  transition: transform var(--pv-duration-fast) var(--pv-ease-out), border-color var(--pv-duration-fast) var(--pv-ease-out), background-color var(--pv-duration-fast) var(--pv-ease-out);
+}
+
+#view-lobby .pv-lobby-glass-btn:hover {
+  border-color: var(--pv-brand-cyan);
+  background: rgba(32, 40, 66, 0.96);
+}
+
+#view-lobby .pv-lobby-glass-btn:active {
+  transform: scale(0.96);
+}
+
+/* Interactive 3D Mascot Portal Stage */
+#view-lobby .pv-lobby-mascot-arena {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: var(--pv-space-12) var(--pv-space-8) var(--pv-space-8);
+  cursor: pointer;
+  user-select: none;
+}
+
+#view-lobby .pv-lobby-portal-beam {
+  position: absolute;
+  bottom: 36px;
+  width: 192px;
+  height: 164px;
+  background: radial-gradient(ellipse at 50% 88%, rgba(66, 214, 232, 0.36), rgba(135, 87, 247, 0.14) 55%, transparent 76%);
+  pointer-events: none;
+  filter: blur(8px);
+}
+
+#view-lobby .pv-lobby-portal-wrap {
+  position: relative;
+  width: 204px;
+  height: 204px;
+  display: grid;
+  place-items: center;
+}
+
+#view-lobby .pv-lobby-portal-ring {
+  position: absolute;
+  inset: 6px;
+  border-radius: 50%;
+  padding: 3px;
+  background: var(--pv-aura-ring, conic-gradient(from 0deg, #8757F7, #42D6E8, #24C6B7, #8757F7));
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3px));
+  animation: pvLobbySpin 10s linear infinite;
+  opacity: 0.88;
+}
+
+#view-lobby .pv-lobby-portal-ring--outer {
+  inset: -6px;
+  opacity: 0.36;
+  animation-direction: reverse;
+  animation-duration: 16s;
+}
+
+#view-lobby .pv-lobby-mascot-rig {
+  position: relative;
+  z-index: 3;
+  width: 186px;
+  height: 186px;
+  display: grid;
+  place-items: center;
+  animation: pvLobbyFloat 3.6s ease-in-out infinite;
+  transition: transform var(--pv-duration-base) var(--pv-ease-out), opacity var(--pv-duration-fast) var(--pv-ease-out);
+}
+
+#view-lobby .pv-lobby-mascot-rig svg {
+  width: 182px;
+  height: 182px;
+  display: block;
+  filter: drop-shadow(0 16px 24px rgba(5, 7, 15, 0.7));
+}
+
+#view-lobby .pv-lobby-mascot-rig.is-swapping {
+  opacity: 0;
+  transform: scale(0.78) translateY(10px);
+}
+
+#view-lobby .pv-lobby-pedestal {
+  position: relative;
+  z-index: 2;
+  width: 176px;
+  height: 26px;
+  margin-top: -15px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(66, 214, 232, 0.5) 0%, rgba(135, 87, 247, 0.3) 55%, transparent 100%);
+  border: 1.5px solid var(--pv-brand-cyan-border);
+  box-shadow: var(--pv-glow-cyan);
+  animation: pvLobbyPedestal 3.6s ease-in-out infinite;
+}
+
+#view-lobby .pv-lobby-nameplate {
+  position: relative;
+  z-index: 4;
+  margin-top: var(--pv-space-8);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px var(--pv-space-12);
+  border-radius: var(--pv-radius-pill);
+  background: var(--pv-surface-overlay);
+  border: 1px solid var(--pv-brand-cyan-border);
+  font-size: var(--pv-text-xs);
+  font-weight: var(--pv-weight-extrabold);
+}
+
+#view-lobby .pv-lobby-nameplate-name {
+  color: var(--pv-brand-cyan);
+}
+
+#view-lobby .pv-lobby-nameplate-title {
+  color: var(--pv-text-muted);
+}
+
+#view-lobby .pv-lobby-speech {
+  position: absolute;
+  top: var(--pv-space-4);
+  right: var(--pv-space-4);
+  z-index: 6;
+  max-width: 192px;
+  padding: 6px 11px;
+  border-radius: 14px 14px 14px 4px;
+  background: var(--pv-gradient-surface-elevated);
+  border: 1px solid var(--pv-brand-cyan);
+  color: var(--pv-text-primary);
+  font-size: var(--pv-text-xs);
+  font-weight: var(--pv-weight-extrabold);
+  box-shadow: var(--pv-shadow-md);
+  animation: pvLobbyPopIn 220ms var(--pv-ease-out);
+}
+
+#view-lobby .pv-lobby-reaction-dock {
+  position: relative;
+  z-index: 4;
+  margin-top: var(--pv-space-8);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--pv-space-8);
+}
+
+#view-lobby .pv-lobby-react-btn {
+  min-height: 38px;
+  padding: 0 var(--pv-space-12);
+  border-radius: var(--pv-radius-pill);
+  border: 1px solid var(--pv-brand-violet-border);
+  background: var(--pv-bg-secondary);
+  color: var(--pv-text-primary);
+  font-size: var(--pv-text-xs);
+  font-weight: var(--pv-weight-extrabold);
+  cursor: pointer;
+  transition: transform var(--pv-duration-fast) var(--pv-ease-out), border-color var(--pv-duration-fast) var(--pv-ease-out);
+}
+
+#view-lobby .pv-lobby-react-btn:active {
+  transform: scale(0.94);
+  border-color: var(--pv-brand-cyan);
+}
+
+/* Internal 3D Mascot Rig Idle & Reaction Animations */
+#view-lobby .m-torso {
+  transform-origin: 100px 150px;
+  animation: pvLobbyBreathe 3.2s ease-in-out infinite;
+}
+
+#view-lobby .m-head {
+  transform-origin: 100px 105px;
+  animation: pvLobbyHeadBob 4.2s ease-in-out infinite;
+}
+
+#view-lobby .m-back {
+  transform-origin: 100px 128px;
+  animation: pvLobbyBackSway 3.8s ease-in-out infinite;
+}
+
+#view-lobby .m-eyes-open {
+  transform-origin: 100px 84px;
+  animation: pvLobbyBlink 4.8s ease-in-out infinite;
+}
+
+#view-lobby .m-eyes-happy {
+  display: none;
+}
+
+#view-lobby .m-arm-r {
+  transform-origin: 136px 124px;
+}
+
+#view-lobby .is-waving .m-arm-r {
+  animation: pvLobbyWaveArm 360ms ease-in-out 4;
+}
+
+#view-lobby .is-waving .m-eyes-open,
+#view-lobby .is-celebrating .m-eyes-open {
+  display: none;
+}
+
+#view-lobby .is-waving .m-eyes-happy,
+#view-lobby .is-celebrating .m-eyes-happy {
+  display: inline;
+}
+
+#view-lobby .is-celebrating {
+  animation: pvLobbyCelebrate 480ms var(--pv-ease-out) 2 !important;
+}
+
+#view-lobby .is-equip-pop {
+  animation: pvLobbyEquipPop 420ms var(--pv-ease-out) !important;
+}
+
+/* ==========================================================================
+   2. Create Private Room & Join Room Action Deck
+   ========================================================================== */
+
+#view-lobby .pv-lobby-actions-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--pv-space-12);
+}
+
+#view-lobby .pv-lobby-card {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--pv-space-12);
+  padding: var(--pv-space-16);
+  border-radius: var(--pv-radius-lg);
+  border: 1px solid var(--pv-border-default);
+  background: var(--pv-gradient-surface);
+  box-shadow: var(--pv-shadow-md);
+}
+
+#view-lobby .pv-lobby-card--create {
+  border-color: var(--pv-brand-violet-border);
+  background:
+    radial-gradient(circle at 92% 14%, rgba(135, 87, 247, 0.3), transparent 56%),
+    radial-gradient(circle at 8% 92%, rgba(66, 214, 232, 0.16), transparent 52%),
+    var(--pv-gradient-surface-elevated);
+  box-shadow: var(--pv-shadow-md), var(--pv-glow-violet);
+}
+
+#view-lobby .pv-lobby-card--join {
+  border-color: var(--pv-brand-teal-border);
+  background:
+    radial-gradient(circle at 92% 14%, rgba(36, 198, 183, 0.2), transparent 56%),
+    var(--pv-gradient-surface);
+}
+
+#view-lobby .pv-lobby-create-top {
+  display: grid;
+  grid-template-columns: 88px minmax(0, 1fr);
+  gap: var(--pv-space-12);
+  align-items: center;
+}
+
+#view-lobby .pv-lobby-portal-art {
+  width: 88px;
+  height: 88px;
+  border-radius: var(--pv-radius-md);
+  overflow: hidden;
+  border: 1px solid var(--pv-brand-cyan-border);
+  background: var(--pv-bg-base);
+  box-shadow: var(--pv-glow-cyan);
+  flex-shrink: 0;
+}
+
+#view-lobby .pv-lobby-portal-art svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+#view-lobby .pv-lobby-card-title-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--pv-space-8);
+}
+
+#view-lobby .pv-lobby-card-title {
+  margin: 0;
+  font-size: var(--pv-text-lg);
+  font-weight: var(--pv-weight-extrabold);
+  color: var(--pv-text-primary);
+}
+
+#view-lobby .pv-lobby-card-desc {
+  margin: var(--pv-space-4) 0 0;
+  font-size: var(--pv-text-sm);
+  line-height: var(--pv-leading-snug);
+  color: var(--pv-text-secondary);
+}
+
+#view-lobby .pv-lobby-cta {
+  min-height: var(--pv-touch-comfortable);
+  font-weight: var(--pv-weight-extrabold);
+  border: 1px solid var(--pv-brand-cyan-border);
+}
+
+#view-lobby .pv-lobby-join-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pv-space-8);
+}
+
+#view-lobby .pv-lobby-code-input {
+  flex: 1 1 160px;
+  min-width: 0;
+  min-height: var(--pv-touch-comfortable);
+  font-size: 16px;
+  font-family: var(--pv-font-mono);
+  letter-spacing: var(--pv-tracking-code);
+  text-transform: uppercase;
+  background: var(--pv-surface-input);
+  border: 1px solid var(--pv-border-default);
+}
+
+#view-lobby .pv-lobby-join-btn {
+  flex: 0 0 auto;
+  min-height: var(--pv-touch-comfortable);
+  padding: 0 var(--pv-space-16);
+  border-color: var(--pv-brand-teal-border);
+  background: linear-gradient(135deg, rgba(36, 198, 183, 0.24), var(--pv-surface-elevated));
+  font-weight: var(--pv-weight-extrabold);
+}
+
+/* ==========================================================================
+   3. Cosmic Character Universe Showcase (All 10 Original 3D Mascots)
+   ========================================================================== */
+
+#view-lobby .pv-lobby-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pv-space-12);
+}
+
+#view-lobby .pv-lobby-section-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--pv-space-8);
+}
+
+#view-lobby .pv-lobby-kicker {
+  display: block;
+  font-size: 0.7rem;
+  font-weight: var(--pv-weight-extrabold);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--pv-brand-cyan);
+  margin-bottom: 2px;
+}
+
+#view-lobby .pv-lobby-section-title {
+  margin: 0;
+  font-size: var(--pv-text-lg);
+  font-weight: var(--pv-weight-extrabold);
+  color: var(--pv-text-primary);
+}
+
+#view-lobby .pv-universe-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--pv-space-8);
+  padding: var(--pv-space-8) var(--pv-space-12);
+  border-radius: var(--pv-radius-md);
+  border: 1px solid var(--pv-border-subtle);
+  background:
+    radial-gradient(ellipse at 10% 50%, var(--pv-brand-violet-soft), transparent 55%),
+    var(--pv-bg-secondary);
+}
+
+#view-lobby .pv-universe-emotes {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+#view-lobby .pv-universe-emote-label {
+  font-size: 0.68rem;
+  font-weight: var(--pv-weight-extrabold);
+  text-transform: uppercase;
+  letter-spacing: var(--pv-tracking-wide);
+  color: var(--pv-text-muted);
+  margin-right: var(--pv-space-4);
+}
+
+#view-lobby .pv-universe-emote-btn {
+  min-width: var(--pv-touch-min);
+  min-height: var(--pv-touch-min);
+  padding: 0;
+  border-radius: var(--pv-radius-sm);
+  border: 1px solid var(--pv-border-default);
+  background: var(--pv-surface-elevated);
+  font-size: 1.12rem;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: transform var(--pv-duration-fast) var(--pv-ease-out), border-color var(--pv-duration-fast) var(--pv-ease-out);
+}
+
+#view-lobby .pv-universe-emote-btn:hover {
+  border-color: var(--pv-brand-cyan);
+  transform: translateY(-2px);
+}
+
+#view-lobby .pv-universe-emote-btn:active {
+  transform: scale(0.92);
+}
+
+#view-lobby .pv-universe-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--pv-space-12);
+}
+
+#view-lobby .pv-char-card {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-height: 192px;
+  padding: var(--pv-space-12) var(--pv-space-8);
+  border-radius: var(--pv-radius-lg);
+  border: 1px solid var(--pv-border-default);
+  background:
+    radial-gradient(circle at 50% 26%, rgba(135, 87, 247, 0.2), transparent 62%),
+    radial-gradient(circle at 82% 86%, rgba(36, 198, 183, 0.14), transparent 58%),
+    var(--pv-gradient-surface);
+  box-shadow: var(--pv-shadow-sm);
+  text-align: center;
+  cursor: pointer;
+  transition: transform var(--pv-duration-fast) var(--pv-ease-out), border-color var(--pv-duration-fast) var(--pv-ease-out), box-shadow var(--pv-duration-fast) var(--pv-ease-out);
+}
+
+#view-lobby .pv-char-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(rgba(243, 246, 252, 0.22) 1px, transparent 1px);
+  background-size: 22px 22px;
+  opacity: 0.16;
+  pointer-events: none;
+}
+
+#view-lobby .pv-char-card:hover {
+  transform: translateY(-3px);
+  border-color: var(--pv-brand-cyan-border);
+  box-shadow: var(--pv-shadow-md), var(--pv-glow-cyan);
+}
+
+#view-lobby .pv-char-card.is-selected {
+  border-color: var(--pv-brand-cyan);
+  background:
+    radial-gradient(circle at 50% 24%, rgba(66, 214, 232, 0.26), transparent 60%),
+    radial-gradient(circle at 20% 86%, rgba(135, 87, 247, 0.24), transparent 58%),
+    var(--pv-gradient-surface-elevated);
+  box-shadow: var(--pv-shadow-md), var(--pv-glow-cyan), var(--pv-glow-violet);
+  transform: translateY(-2px);
+}
+
+#view-lobby .pv-char-active-pill {
+  position: absolute;
+  top: var(--pv-space-8);
+  right: var(--pv-space-8);
+  z-index: 4;
+  padding: 2px 7px;
+  border-radius: var(--pv-radius-pill);
+  background: var(--pv-color-success-soft);
+  border: 1px solid var(--pv-color-success-border);
+  color: var(--pv-color-success-text);
+  font-size: 0.62rem;
+  font-weight: var(--pv-weight-extrabold);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+#view-lobby .pv-char-stage {
+  position: relative;
+  z-index: 2;
+  width: 110px;
+  height: 110px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+#view-lobby .pv-char-rig {
+  position: relative;
+  z-index: 2;
+  width: 98px;
+  height: 98px;
+  display: grid;
+  place-items: center;
+  animation: pvLobbyFloat 3.8s ease-in-out infinite;
+}
+
+#view-lobby .pv-char-card:nth-child(2n) .pv-char-rig {
+  animation-delay: -1.1s;
+}
+
+#view-lobby .pv-char-card:nth-child(3n) .pv-char-rig {
+  animation-delay: -2.2s;
+}
+
+#view-lobby .pv-char-rig svg {
+  width: 94px;
+  height: 94px;
+  display: block;
+  filter: drop-shadow(0 10px 16px rgba(5, 7, 15, 0.6));
+}
+
+#view-lobby .pv-char-platform {
+  position: relative;
+  z-index: 1;
+  width: 84px;
+  height: 15px;
+  margin-top: -9px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(66, 214, 232, 0.5) 0%, rgba(135, 87, 247, 0.26) 58%, transparent 100%);
+  border: 1px solid var(--pv-brand-cyan-border);
+  box-shadow: var(--pv-glow-cyan);
+  animation: pvLobbyPedestal 3.8s ease-in-out infinite;
+}
+
+#view-lobby .pv-char-emote-pop {
+  position: absolute;
+  top: 6px;
+  left: var(--pv-space-8);
+  z-index: 6;
+  padding: 4px 8px;
+  border-radius: var(--pv-radius-pill);
+  background: var(--pv-surface-elevated);
+  border: 1px solid var(--pv-brand-cyan);
+  font-size: 1rem;
+  pointer-events: none;
+  box-shadow: var(--pv-shadow-sm);
+  animation: pvLobbyEmoteRise 1.15s var(--pv-ease-out) forwards;
+}
+
+#view-lobby .pv-char-meta {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: auto;
+}
+
+#view-lobby .pv-char-name {
+  font-size: var(--pv-text-sm);
+  font-weight: var(--pv-weight-extrabold);
+  color: var(--pv-text-primary);
+  line-height: var(--pv-leading-tight);
+}
+
+#view-lobby .pv-char-title {
+  font-size: var(--pv-text-xs);
+  font-weight: var(--pv-weight-bold);
+  color: var(--pv-text-secondary);
+  line-height: var(--pv-leading-snug);
+}
+
+#view-lobby .pv-char-card.is-selected .pv-char-title {
+  color: var(--pv-brand-cyan);
+}
+
+/* ==========================================================================
+   4. Recent Activity & Quick Shortcuts
+   ========================================================================== */
+
+#view-lobby .pv-lobby-bottom-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--pv-space-12);
+}
+
+#view-lobby .pv-lobby-recent-card {
+  display: flex;
+  align-items: center;
+  gap: var(--pv-space-12);
+  padding: var(--pv-space-16);
+  border-radius: var(--pv-radius-lg);
+  background: var(--pv-surface-glass);
+  border: 1px dashed var(--pv-border-strong);
+}
+
+#view-lobby .pv-lobby-recent-mascot {
+  width: 62px;
+  height: 62px;
+  border-radius: var(--pv-radius-md);
+  background: var(--pv-surface-card);
+  border: 1px solid var(--pv-brand-cyan-border);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  overflow: hidden;
+}
+
+#view-lobby .pv-lobby-recent-mascot svg {
+  width: 56px;
+  height: 56px;
+  display: block;
+}
+
+#view-lobby .pv-lobby-recent-title {
+  margin: 0;
+  font-size: var(--pv-text-sm);
+  font-weight: var(--pv-weight-extrabold);
+  color: var(--pv-text-primary);
+}
+
+#view-lobby .pv-lobby-recent-desc {
+  margin: var(--pv-space-4) 0 0;
+  font-size: var(--pv-text-xs);
+  line-height: var(--pv-leading-normal);
+  color: var(--pv-text-secondary);
+}
+
+#view-lobby .pv-lobby-shortcuts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--pv-space-8);
+}
+
+#view-lobby .pv-lobby-shortcut-btn {
+  display: flex;
+  align-items: center;
+  gap: var(--pv-space-8);
+  min-height: var(--pv-touch-comfortable);
+  padding: var(--pv-space-8) var(--pv-space-12);
+  border-radius: var(--pv-radius-md);
+  border: 1px solid var(--pv-border-default);
+  background: var(--pv-surface-card);
+  color: var(--pv-text-primary);
+  font-size: var(--pv-text-sm);
+  font-weight: var(--pv-weight-bold);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color var(--pv-duration-fast) var(--pv-ease-out), background-color var(--pv-duration-fast) var(--pv-ease-out), transform var(--pv-duration-fast) var(--pv-ease-out);
+}
+
+#view-lobby .pv-lobby-shortcut-btn:hover {
+  border-color: var(--pv-brand-violet-border);
+  background: var(--pv-surface-elevated);
+  transform: translateY(-1px);
+}
+
+/* ==========================================================================
+   5. Responsive Breakpoints
+   ========================================================================== */
+
+@media (max-width: 340px) {
+  #view-lobby .pv-universe-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  #view-lobby .pv-lobby-create-top {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (min-width: 600px) {
+  #view-lobby .pv-universe-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 760px) {
+  #view-lobby .pv-lobby-hero {
+    padding: var(--pv-space-24);
+  }
+
+  #view-lobby .pv-lobby-hero-grid {
+    grid-template-columns: 1.06fr 0.94fr;
+    gap: var(--pv-space-24);
+  }
+
+  #view-lobby .pv-lobby-actions-grid {
+    grid-template-columns: 1.12fr 0.88fr;
+  }
+
+  #view-lobby .pv-lobby-bottom-grid {
+    grid-template-columns: 1.15fr 0.85fr;
+  }
+}
+
+@media (min-width: 960px) {
+  #view-lobby .pv-universe-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+
+/* ==========================================================================
+   6. Namespaced Lobby Keyframes & Reduced Motion
+   ========================================================================== */
+
+@keyframes pvLobbySweep {
+  0%, 66% { transform: translateX(-120%); }
+  100% { transform: translateX(140%); }
+}
+
+@keyframes pvLobbySpin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes pvLobbyFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-7px); }
+}
+
+@keyframes pvLobbyPedestal {
+  0%, 100% { transform: scaleX(1); opacity: 0.85; }
+  50% { transform: scaleX(0.88); opacity: 0.55; }
+}
+
+@keyframes pvLobbyBreathe {
+  0%, 100% { transform: scale(1, 1); }
+  50% { transform: scale(1.02, 1.03); }
+}
+
+@keyframes pvLobbyHeadBob {
+  0%, 100% { transform: rotate(0deg) translateY(0); }
+  35% { transform: rotate(-2deg) translateY(-1.5px); }
+  70% { transform: rotate(2deg) translateY(0); }
+}
+
+@keyframes pvLobbyBackSway {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(3deg); }
+}
+
+@keyframes pvLobbyBlink {
+  0%, 45%, 49%, 93%, 97%, 100% { transform: scaleY(1); }
+  47%, 95% { transform: scaleY(0.08); }
+}
+
+@keyframes pvLobbyWaveArm {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(-42deg); }
+}
+
+@keyframes pvLobbyCelebrate {
+  0%, 100% { transform: translateY(0) scale(1); }
+  45% { transform: translateY(-18px) scale(1.07); }
+}
+
+@keyframes pvLobbyEquipPop {
+  0% { transform: scale(0.9); }
+  55% { transform: scale(1.07); }
+  100% { transform: scale(1); }
+}
+
+@keyframes pvLobbyPopIn {
+  from { opacity: 0; transform: scale(0.74) translateY(6px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+@keyframes pvLobbyEmoteRise {
+  0% { opacity: 0; transform: translateY(6px) scale(0.72); }
+  25% { opacity: 1; transform: translateY(-8px) scale(1.1); }
+  100% { opacity: 0; transform: translateY(-34px) scale(0.95); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #view-lobby *,
+  #view-lobby *::before,
+  #view-lobby *::after {
+    animation: none !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+html.pv-reduce-motion #view-lobby *,
+html.pv-reduce-motion #view-lobby *::before,
+html.pv-reduce-motion #view-lobby *::after {
+  animation: none !important;
+  transition-duration: 0.01ms !important;
+}
