@@ -1,0 +1,941 @@
+/* ==========================================================================
+   PartyVerse — Stage D3.4.2: Cosmic Arcade Private Room Stylesheet (css/room.css)
+   Strictly scoped under #view-room, with one narrowly documented shell-chrome
+   toggle (body.pv-in-room) for full-screen Room mode. Aligned to css/tokens.css.
+   Zero global resets, zero :root overrides, zero impact on other views.
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   Documented Global-Shell Rule (Active ONLY while inside Private Room)
+   Hides global navigation chrome so #view-room owns its own header & footer.
+   -------------------------------------------------------------------------- */
+body.pv-in-room .topbar,
+body.pv-in-room .bottom-nav,
+body.pv-in-room .app-sidebar,
+body.pv-in-room #auth-card {
+  display: none !important;
+}
+
+body.pv-in-room .app-shell {
+  margin-left: 0 !important;
+}
+
+body.pv-in-room .app-main {
+  max-width: 100% !important;
+  padding: 0 !important;
+}
+
+/* ==========================================================================
+   1. Room Root Container & Cosmic Arena Backdrop
+   ========================================================================== */
+
+#view-room {
+  position: relative;
+  display: none;
+  flex-direction: column;
+  min-height: 100dvh;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: hidden;
+  background:
+    radial-gradient(ellipse at 14% 8%, rgba(135, 87, 247, 0.28), transparent 46%),
+    radial-gradient(ellipse at 88% 12%, rgba(36, 198, 183, 0.22), transparent 44%),
+    radial-gradient(ellipse at 50% 96%, rgba(66, 214, 232, 0.14), transparent 52%),
+    linear-gradient(180deg, var(--pv-bg-base) 0%, var(--pv-bg-secondary) 54%, var(--pv-bg-base) 100%);
+}
+
+#view-room.is-active {
+  display: flex;
+}
+
+#view-room [hidden] {
+  display: none !important;
+}
+
+#view-room :is(button, input, [tabindex]):focus-visible {
+  outline: var(--pv-focus-outline);
+  outline-offset: var(--pv-focus-offset);
+  box-shadow: var(--pv-focus-ring);
+}
+
+/* ==========================================================================
+   2. Sticky Room Top Bar
+   ========================================================================== */
+
+#view-room .pv-room-header {
+  position: sticky;
+  top: 0;
+  z-index: var(--pv-z-nav);
+  padding-top: var(--pv-safe-top);
+  background: var(--pv-surface-glass);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-bottom: 1px solid var(--pv-border-subtle);
+}
+
+#view-room .pv-room-header-inner {
+  min-height: var(--pv-topbar-height);
+  max-width: var(--pv-container-lg);
+  margin: 0 auto;
+  padding: var(--pv-space-8) var(--pv-space-12);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--pv-space-8);
+}
+
+#view-room .pv-room-header-left,
+#view-room .pv-room-header-right {
+  display: flex;
+  align-items: center;
+  gap: var(--pv-space-8);
+  min-width: 0;
+}
+
+#view-room .pv-room-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: var(--pv-touch-min);
+  min-height: var(--pv-touch-min);
+  padding: 0 var(--pv-space-12);
+  border-radius: var(--pv-radius-sm);
+  border: 1px solid var(--pv-border-default);
+  background: var(--pv-surface-card);
+  color: var(--pv-text-primary);
+  font-size: var(--pv-text-xs);
+  font-weight: var(--pv-weight-extrabold);
+  cursor: pointer;
+  transition: transform var(--pv-duration-fast) var(--pv-ease-out), border-color var(--pv-duration-fast) var(--pv-ease-out);
+}
+
+#view-room .pv-room-icon-btn:active {
+  transform: scale(0.95);
+}
+
+#view-room .pv-room-code-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--pv-touch-min);
+  padding: 0 var(--pv-space-12);
+  border-radius: var(--pv-radius-pill);
+  border: 1px solid var(--pv-brand-violet-border);
+  background: var(--pv-brand-violet-soft);
+  color: #E5D9FF;
+  font-family: var(--pv-font-mono);
+  font-size: var(--pv-text-sm);
+  font-weight: var(--pv-weight-extrabold);
+  letter-spacing: var(--pv-tracking-code);
+  cursor: pointer;
+}
+
+#view-room .pv-room-count-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: var(--pv-radius-pill);
+  background: var(--pv-brand-teal-soft);
+  border: 1px solid var(--pv-brand-teal-border);
+  color: var(--pv-brand-teal-hover);
+  font-size: var(--pv-text-xs);
+  font-weight: var(--pv-weight-extrabold);
+  white-space: nowrap;
+}
+
+/* ==========================================================================
+   3. Room Body, Local Demo Notice & Selected Game Portal Stage
+   ========================================================================== */
+
+#view-room .pv-room-body {
+  flex: 1;
+  width: 100%;
+  max-width: var(--pv-container-lg);
+  margin: 0 auto;
+  padding: var(--pv-space-12) var(--pv-space-12) calc(92px + var(--pv-safe-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: var(--pv-space-16);
+}
+
+#view-room .pv-room-demo-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--pv-space-8);
+  padding: var(--pv-space-8) var(--pv-space-12);
+  border-radius: var(--pv-radius-md);
+  background: var(--pv-color-warning-soft);
+  border: 1px dashed var(--pv-color-warning-border);
+  color: var(--pv-color-warning-text);
+  font-size: var(--pv-text-xs);
+  font-weight: var(--pv-weight-bold);
+  line-height: var(--pv-leading-snug);
+}
+
+#view-room .pv-room-portal-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--pv-radius-xl);
+  border: 1px solid var(--pv-brand-cyan-border);
+  background:
+    radial-gradient(ellipse at 14% 0%, rgba(135, 87, 247, 0.3), transparent 55%),
+    radial-gradient(ellipse at 92% 100%, rgba(36, 198, 183, 0.22), transparent 55%),
+    var(--pv-gradient-surface-elevated);
+  padding: var(--pv-space-16);
+  box-shadow: var(--pv-shadow-md), var(--pv-glow-cyan);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--pv-space-12);
+  align-items: center;
+}
+
+#view-room .pv-room-portal-art {
+  width: 100%;
+  height: 124px;
+  border-radius: var(--pv-radius-md);
+  overflow: hidden;
+  border: 1px solid var(--pv-border-subtle);
+  background: var(--pv-bg-base);
+}
+
+#view-room .pv-room-portal-art svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+#view-room .pv-room-portal-meta {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pv-space-8);
+  min-width: 0;
+}
+
+#view-room .pv-room-portal-tags {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+#view-room .pv-room-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: var(--pv-radius-pill);
+  font-size: 0.68rem;
+  font-weight: var(--pv-weight-extrabold);
+  white-space: nowrap;
+}
+
+#view-room .pv-room-badge--cyan {
+  background: var(--pv-brand-cyan-soft);
+  border: 1px solid var(--pv-brand-cyan-border);
+  color: var(--pv-brand-cyan-hover);
+}
+
+#view-room .pv-room-badge--soon {
+  background: var(--pv-color-warning-soft);
+  border: 1px solid var(--pv-color-warning-border);
+  color: var(--pv-color-warning-text);
+}
+
+#view-room .pv-room-badge--violet {
+  background: var(--pv-brand-violet-soft);
+  border: 1px solid var(--pv-brand-violet-border);
+  color: #DDD0FF;
+}
+
+#view-room .pv-room-portal-title {
+  margin: 0;
+  font-size: var(--pv-text-xl);
+  font-weight: var(--pv-weight-extrabold);
+  color: var(--pv-text-primary);
+  line-height: var(--pv-leading-tight);
+}
+
+#view-room .pv-room-portal-desc {
+  margin: 0;
+  font-size: var(--pv-text-sm);
+  line-height: var(--pv-leading-snug);
+  color: var(--pv-text-secondary);
+}
+
+#view-room .pv-room-portal-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pv-space-8);
+}
+
+/* Ready Progress Meter */
+#view-room .pv-room-ready-meter {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: var(--pv-space-12);
+  border-radius: var(--pv-radius-md);
+  background: var(--pv-surface-card);
+  border: 1px solid var(--pv-border-default);
+}
+
+#view-room .pv-room-ready-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--pv-space-8);
+  font-size: var(--pv-text-xs);
+  font-weight: var(--pv-weight-extrabold);
+}
+
+#view-room .pv-room-ready-track {
+  width: 100%;
+  height: 10px;
+  border-radius: var(--pv-radius-pill);
+  background: var(--pv-bg-base);
+  overflow: hidden;
+  border: 1px solid var(--pv-border-subtle);
+}
+
+#view-room .pv-room-ready-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: var(--pv-radius-pill);
+  background: var(--pv-gradient-brand);
+  transition: width var(--pv-duration-base) var(--pv-ease-out);
+}
+
+/* ==========================================================================
+   4. Cosmic Squad Grid (2-10 Animated Mascot Pods)
+   ========================================================================== */
+
+#view-room .pv-room-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--pv-space-8);
+}
+
+#view-room .pv-room-section-title {
+  margin: 0;
+  font-size: var(--pv-text-base);
+  font-weight: var(--pv-weight-extrabold);
+  color: var(--pv-text-primary);
+}
+
+#view-room .pv-room-roster-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--pv-space-12);
+}
+
+#view-room .pv-room-pod {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: var(--pv-space-12) var(--pv-space-8);
+  border-radius: var(--pv-radius-lg);
+  border: 1px solid var(--pv-border-default);
+  background: var(--pv-gradient-surface);
+  box-shadow: var(--pv-shadow-sm);
+  text-align: center;
+  transition: transform var(--pv-duration-fast) var(--pv-ease-out), border-color var(--pv-duration-fast) var(--pv-ease-out);
+}
+
+#view-room .pv-room-pod--ready {
+  border-color: var(--pv-color-success-border);
+  box-shadow: var(--pv-shadow-sm), 0 0 0 1px rgba(57, 217, 154, 0.25);
+}
+
+#view-room .pv-room-pod--me {
+  border-color: var(--pv-brand-cyan-border);
+  background:
+    radial-gradient(circle at 50% 24%, rgba(66, 214, 232, 0.18), transparent 62%),
+    var(--pv-gradient-surface-elevated);
+}
+
+#view-room .pv-room-pod-avatar-wrap {
+  position: relative;
+  width: 92px;
+  height: 92px;
+  display: grid;
+  place-items: center;
+}
+
+#view-room .pv-room-pod-aura {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  padding: 3px;
+  background: var(--pv-aura-ring, conic-gradient(from 0deg, #8757F7, #42D6E8, #24C6B7, #8757F7));
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px));
+  box-shadow: var(--pv-aura-glow, var(--pv-glow-violet));
+  animation: pvRoomSpin 9s linear infinite;
+}
+
+#view-room .pv-room-pod-mascot {
+  position: relative;
+  z-index: 2;
+  width: 82px;
+  height: 82px;
+  display: grid;
+  place-items: center;
+  animation: pvRoomFloat 3.6s ease-in-out infinite;
+}
+
+#view-room .pv-room-pod-mascot svg {
+  width: 80px;
+  height: 80px;
+  display: block;
+  filter: drop-shadow(0 8px 14px rgba(5, 7, 15, 0.6));
+}
+
+/* Internal Mascot Rig Animations inside Room */
+#view-room .m-torso {
+  transform-origin: 100px 150px;
+  animation: pvRoomBreathe 3.2s ease-in-out infinite;
+}
+
+#view-room .m-eyes-open {
+  transform-origin: 100px 84px;
+  animation: pvRoomBlink 4.8s ease-in-out infinite;
+}
+
+#view-room .m-eyes-happy {
+  display: none;
+}
+
+#view-room .m-arm-r {
+  transform-origin: 136px 124px;
+}
+
+#view-room .is-reacting .m-arm-r {
+  animation: pvRoomWave 360ms ease-in-out 3;
+}
+
+#view-room .is-reacting .m-eyes-open {
+  display: none;
+}
+
+#view-room .is-reacting .m-eyes-happy {
+  display: inline;
+}
+
+#view-room .pv-room-pod-name {
+  font-size: var(--pv-text-sm);
+  font-weight: var(--pv-weight-extrabold);
+  color: var(--pv-text-primary);
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#view-room .pv-room-pod-meta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  font-size: 0.68rem;
+  font-weight: var(--pv-weight-bold);
+  color: var(--pv-text-secondary);
+}
+
+#view-room .pv-room-ready-tag {
+  padding: 2px 7px;
+  border-radius: var(--pv-radius-pill);
+  font-size: 0.64rem;
+  font-weight: var(--pv-weight-extrabold);
+}
+
+#view-room .pv-room-ready-tag--yes {
+  background: var(--pv-color-success-soft);
+  border: 1px solid var(--pv-color-success-border);
+  color: var(--pv-color-success-text);
+}
+
+#view-room .pv-room-ready-tag--no {
+  background: rgba(118, 131, 161, 0.16);
+  border: 1px solid var(--pv-border-default);
+  color: var(--pv-text-muted);
+}
+
+/* Expanded 44x44 Touch Target for Host Kick Button */
+#view-room .pv-room-kick-btn {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  z-index: 4;
+  min-width: var(--pv-touch-min);
+  min-height: var(--pv-touch-min);
+  border: 0;
+  background: transparent;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  cursor: pointer;
+}
+
+#view-room .pv-room-kick-dot {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--pv-color-error-soft);
+  border: 1px solid var(--pv-color-error-border);
+  color: var(--pv-color-error-text);
+  font-size: 0.72rem;
+  font-weight: var(--pv-weight-extrabold);
+  display: grid;
+  place-items: center;
+}
+
+#view-room .pv-room-emote-pop {
+  position: absolute;
+  top: -8px;
+  left: 10px;
+  z-index: 6;
+  padding: 4px 8px;
+  border-radius: var(--pv-radius-pill);
+  background: var(--pv-surface-elevated);
+  border: 1px solid var(--pv-brand-cyan);
+  font-size: 1.05rem;
+  pointer-events: none;
+  box-shadow: var(--pv-shadow-sm);
+  animation: pvRoomEmoteRise 1.15s var(--pv-ease-out) forwards;
+}
+
+/* ==========================================================================
+   5. Emotes Bar & Sticky Bottom Action Bar
+   ========================================================================== */
+
+#view-room .pv-room-emote-dock {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+}
+
+#view-room .pv-room-emote-btn {
+  min-height: var(--pv-touch-min);
+  border-radius: var(--pv-radius-sm);
+  border: 1px solid var(--pv-border-default);
+  background: var(--pv-surface-card);
+  font-size: 1.18rem;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: transform var(--pv-duration-fast) var(--pv-ease-out), border-color var(--pv-duration-fast) var(--pv-ease-out);
+}
+
+#view-room .pv-room-emote-btn:hover {
+  border-color: var(--pv-brand-cyan);
+}
+
+#view-room .pv-room-emote-btn:active {
+  transform: scale(0.92);
+}
+
+#view-room .pv-room-footer {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: var(--pv-z-nav);
+  background: var(--pv-surface-glass);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border-top: 1px solid var(--pv-border-subtle);
+  padding: var(--pv-space-8) var(--pv-space-12) calc(var(--pv-space-12) + var(--pv-safe-bottom));
+}
+
+#view-room .pv-room-footer-inner {
+  max-width: var(--pv-container-lg);
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  gap: var(--pv-space-8);
+}
+
+#view-room .pv-room-primary-btn {
+  flex: 1;
+  min-height: var(--pv-touch-comfortable);
+  padding: 0 var(--pv-space-16);
+  border-radius: var(--pv-radius-md);
+  border: 1px solid var(--pv-brand-cyan-border);
+  background: var(--pv-gradient-brand);
+  color: var(--pv-text-on-accent);
+  font-size: var(--pv-text-sm);
+  font-weight: var(--pv-weight-extrabold);
+  box-shadow: var(--pv-glow-violet);
+  cursor: pointer;
+  transition: transform var(--pv-duration-fast) var(--pv-ease-out), filter var(--pv-duration-fast) var(--pv-ease-out);
+}
+
+#view-room .pv-room-primary-btn:active {
+  transform: scale(0.98);
+}
+
+#view-room .pv-room-chat-btn {
+  position: relative;
+  min-width: var(--pv-touch-comfortable);
+  min-height: var(--pv-touch-comfortable);
+  padding: 0 var(--pv-space-12);
+  border-radius: var(--pv-radius-md);
+  border: 1px solid var(--pv-border-default);
+  background: var(--pv-surface-elevated);
+  color: var(--pv-text-primary);
+  font-size: var(--pv-text-sm);
+  font-weight: var(--pv-weight-extrabold);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+#view-room .pv-room-unread-dot {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: var(--pv-radius-pill);
+  background: var(--pv-color-error);
+  color: var(--pv-text-on-accent);
+  font-size: 0.65rem;
+  font-weight: var(--pv-weight-extrabold);
+  display: grid;
+  place-items: center;
+}
+
+/* ==========================================================================
+   6. Scoped Room Modals (Game Picker, Customizer, Demo Chat, Countdown)
+   ========================================================================== */
+
+#view-room .pv-room-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: var(--pv-z-modal);
+  background: var(--pv-surface-overlay);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+#view-room .pv-room-modal-sheet {
+  width: 100%;
+  max-width: 580px;
+  max-height: 86dvh;
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--pv-radius-xl) var(--pv-radius-xl) 0 0;
+  border-top: 1px solid var(--pv-brand-cyan-border);
+  background: var(--pv-gradient-surface-elevated);
+  box-shadow: var(--pv-shadow-lg);
+  overflow: hidden;
+  animation: pvRoomSheetUp 220ms var(--pv-ease-out);
+}
+
+#view-room .pv-room-modal-head {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--pv-space-8);
+  padding: var(--pv-space-12) var(--pv-space-16);
+  border-bottom: 1px solid var(--pv-border-default);
+}
+
+#view-room .pv-room-modal-title {
+  margin: 0;
+  font-size: var(--pv-text-lg);
+  font-weight: var(--pv-weight-extrabold);
+  color: var(--pv-text-primary);
+}
+
+#view-room .pv-room-modal-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--pv-space-12) var(--pv-space-16);
+  display: flex;
+  flex-direction: column;
+  gap: var(--pv-space-12);
+}
+
+#view-room .pv-room-modal-foot {
+  flex-shrink: 0;
+  padding: var(--pv-space-12) var(--pv-space-16) calc(var(--pv-space-12) + var(--pv-safe-bottom));
+  border-top: 1px solid var(--pv-border-default);
+  background: var(--pv-bg-base);
+}
+
+/* Customizer Grids */
+#view-room .pv-room-picker-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--pv-space-8);
+}
+
+#view-room .pv-room-pick-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: var(--pv-space-8);
+  border-radius: var(--pv-radius-md);
+  border: 1px solid var(--pv-border-default);
+  background: var(--pv-surface-card);
+  color: var(--pv-text-primary);
+  font-size: var(--pv-text-xs);
+  font-weight: var(--pv-weight-extrabold);
+  cursor: pointer;
+}
+
+#view-room .pv-room-pick-item svg {
+  width: 68px;
+  height: 68px;
+}
+
+#view-room .pv-room-pick-item.is-selected {
+  border-color: var(--pv-brand-cyan);
+  background: var(--pv-brand-cyan-soft);
+  box-shadow: var(--pv-glow-cyan);
+}
+
+#view-room .pv-room-aura-row {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--pv-space-8);
+}
+
+#view-room .pv-room-aura-btn {
+  min-height: var(--pv-touch-comfortable);
+  border-radius: var(--pv-radius-sm);
+  border: 2px solid transparent;
+  background: var(--pv-surface-card);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 6px 4px;
+  font-size: 0.65rem;
+  font-weight: var(--pv-weight-bold);
+  cursor: pointer;
+}
+
+#view-room .pv-room-aura-swatch {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--pv-aura-ring);
+  box-shadow: var(--pv-aura-glow);
+}
+
+#view-room .pv-room-aura-btn.is-selected {
+  border-color: var(--pv-brand-cyan);
+}
+
+/* Local Demo Chat Messages & Android Keyboard-Safe Input */
+#view-room .pv-room-chat-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pv-space-8);
+  min-height: 180px;
+}
+
+#view-room .pv-room-chat-msg {
+  padding: var(--pv-space-8) var(--pv-space-12);
+  border-radius: var(--pv-radius-md);
+  background: var(--pv-surface-card);
+  border: 1px solid var(--pv-border-subtle);
+  font-size: var(--pv-text-sm);
+  line-height: var(--pv-leading-snug);
+}
+
+#view-room .pv-room-chat-msg--me {
+  background: var(--pv-brand-violet-soft);
+  border-color: var(--pv-brand-violet-border);
+}
+
+#view-room .pv-room-chat-author {
+  font-size: var(--pv-text-xs);
+  font-weight: var(--pv-weight-extrabold);
+  color: var(--pv-brand-cyan);
+  margin-bottom: 2px;
+}
+
+#view-room .pv-room-chat-form {
+  display: flex;
+  gap: var(--pv-space-8);
+}
+
+#view-room .pv-room-chat-input {
+  flex: 1;
+  min-width: 0;
+  min-height: var(--pv-touch-comfortable);
+  padding: 0 var(--pv-space-12);
+  border-radius: var(--pv-radius-sm);
+  border: 1px solid var(--pv-border-default);
+  background: var(--pv-surface-input);
+  color: var(--pv-text-primary);
+  font-size: 16px;
+}
+
+/* Active Countdown Overlay */
+#view-room .pv-room-countdown {
+  position: fixed;
+  inset: 0;
+  z-index: var(--pv-z-tooltip);
+  background: rgba(11, 13, 25, 0.92);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--pv-space-16);
+  padding: var(--pv-space-24);
+  text-align: center;
+}
+
+#view-room .pv-room-countdown-ring {
+  width: 132px;
+  height: 132px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 3rem;
+  font-weight: var(--pv-weight-extrabold);
+  color: var(--pv-text-primary);
+  background: var(--pv-surface-elevated);
+  border: 3px solid var(--pv-brand-cyan);
+  box-shadow: var(--pv-glow-cyan), var(--pv-glow-violet);
+  animation: pvRoomPulse 1s ease-in-out infinite;
+}
+
+#view-room .pv-room-countdown-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--pv-space-8);
+}
+
+/* ==========================================================================
+   7. Responsive Breakpoints
+   ========================================================================== */
+
+@media (max-width: 340px) {
+  #view-room .pv-room-roster-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (min-width: 600px) {
+  #view-room .pv-room-roster-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  #view-room .pv-room-picker-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 720px) {
+  #view-room .pv-room-portal-card {
+    grid-template-columns: 280px minmax(0, 1fr);
+    gap: var(--pv-space-16);
+  }
+
+  #view-room .pv-room-portal-art {
+    height: 144px;
+  }
+
+  #view-room .pv-room-modal-backdrop {
+    align-items: center;
+    padding: var(--pv-space-24);
+  }
+
+  #view-room .pv-room-modal-sheet {
+    border-radius: var(--pv-radius-xl);
+    border: 1px solid var(--pv-brand-cyan-border);
+  }
+}
+
+@media (min-width: 960px) {
+  #view-room .pv-room-roster-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+
+/* ==========================================================================
+   8. Namespaced Room Keyframes & Reduced Motion
+   ========================================================================== */
+
+@keyframes pvRoomSpin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes pvRoomFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+
+@keyframes pvRoomBreathe {
+  0%, 100% { transform: scale(1, 1); }
+  50% { transform: scale(1.02, 1.03); }
+}
+
+@keyframes pvRoomBlink {
+  0%, 45%, 49%, 93%, 97%, 100% { transform: scaleY(1); }
+  47%, 95% { transform: scaleY(0.08); }
+}
+
+@keyframes pvRoomWave {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(-40deg); }
+}
+
+@keyframes pvRoomEmoteRise {
+  0% { opacity: 0; transform: translateY(6px) scale(0.72); }
+  25% { opacity: 1; transform: translateY(-8px) scale(1.1); }
+  100% { opacity: 0; transform: translateY(-32px) scale(0.95); }
+}
+
+@keyframes pvRoomSheetUp {
+  from { opacity: 0; transform: translateY(22px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes pvRoomPulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.06); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #view-room *,
+  #view-room *::before,
+  #view-room *::after {
+    animation: none !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+html.pv-reduce-motion #view-room *,
+html.pv-reduce-motion #view-room *::before,
+html.pv-reduce-motion #view-room *::after {
+  animation: none !important;
+  transition-duration: 0.01ms !important;
+}
