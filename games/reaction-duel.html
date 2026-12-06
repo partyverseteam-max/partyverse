@@ -1,0 +1,2943 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>PartyVerse — Reaction Duel</title>
+  <style>
+    :root {
+      --bg-base: #0B0D19;
+      --bg-secondary: #111629;
+      --surface-card: #171D32;
+      --surface-elevated: #202842;
+      --border-default: #303A55;
+      --violet: #8757F7;
+      --teal: #24C6B7;
+      --cyan: #42D6E8;
+      --go-green: #39D99A;
+      --warn-amber: #FFBE62;
+      --danger-red: #FF637C;
+      --text-primary: #F3F6FC;
+      --text-secondary: #A6B2CC;
+      --text-muted: #7683A1;
+      --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      min-height: 100dvh;
+      background-color: var(--bg-base);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    input {
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    button, input {
+      font: inherit;
+      color: inherit;
+    }
+
+    button {
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+      cursor: pointer;
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    :is(button, input, [tabindex]):focus-visible {
+      outline: 2px solid var(--cyan);
+      outline-offset: 2px;
+      box-shadow: 0 0 0 4px rgba(66, 214, 232, 0.3);
+    }
+
+    /* =========================================================================
+       COSMIC ARCADE BACKDROP & FX LAYER
+       ========================================================================= */
+    .cosmic-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      overflow: hidden;
+      background:
+        radial-gradient(ellipse at 16% 10%, rgba(135, 87, 247, 0.3), transparent 48%),
+        radial-gradient(ellipse at 86% 14%, rgba(36, 198, 183, 0.24), transparent 46%),
+        radial-gradient(ellipse at 50% 94%, rgba(66, 214, 232, 0.16), transparent 52%),
+        linear-gradient(180deg, var(--bg-base) 0%, var(--bg-secondary) 55%, var(--bg-base) 100%);
+    }
+
+    .cosmic-grid {
+      position: absolute;
+      inset: 0 0 auto 0;
+      height: 400px;
+      background-image:
+        linear-gradient(to right, rgba(66, 214, 232, 0.06) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(135, 87, 247, 0.06) 1px, transparent 1px);
+      background-size: 38px 38px;
+      mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.85), transparent);
+      -webkit-mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.85), transparent);
+    }
+
+    .fx-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    .fx-confetti {
+      position: fixed;
+      width: 9px;
+      height: 14px;
+      border-radius: 3px;
+      pointer-events: none;
+      animation: rdConfettiFall var(--dur, 1800ms) cubic-bezier(0.22, 0.85, 0.32, 1) forwards;
+    }
+
+    .fx-spark {
+      position: fixed;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      pointer-events: none;
+      box-shadow: 0 0 10px currentColor;
+      animation: rdSparkFly 480ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* =========================================================================
+       SHELL & STICKY TOPBAR (Hidden during active full-screen arena)
+       ========================================================================= */
+    .app-shell {
+      position: relative;
+      z-index: 5;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    body.in-arena .topbar {
+      display: none;
+    }
+
+    body.in-arena .main-stage {
+      max-width: 100%;
+      padding: 0;
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 25;
+      padding-top: var(--safe-top);
+      background: rgba(11, 13, 25, 0.88);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-bottom: 1px solid rgba(66, 214, 232, 0.18);
+    }
+
+    .topbar-inner {
+      height: 62px;
+      max-width: 780px;
+      margin: 0 auto;
+      padding: 0 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+    }
+
+    .brand-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 11px;
+      display: grid;
+      place-items: center;
+      background: linear-gradient(135deg, var(--violet), var(--teal));
+      box-shadow: 0 4px 16px rgba(135, 87, 247, 0.42);
+      flex-shrink: 0;
+    }
+
+    .brand-copy {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .brand-name {
+      font-size: 1rem;
+      font-weight: 900;
+      letter-spacing: -0.02em;
+      line-height: 1.1;
+    }
+
+    .brand-sub {
+      font-size: 0.65rem;
+      font-weight: 800;
+      color: var(--cyan);
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .topbar-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .icon-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-width: 44px;
+      min-height: 44px;
+      padding: 0 11px;
+      border-radius: 12px;
+      border: 1px solid var(--border-default);
+      background: rgba(23, 29, 50, 0.92);
+      color: var(--text-secondary);
+      font-size: 0.78rem;
+      font-weight: 800;
+      transition: transform 140ms ease, border-color 140ms ease, background 140ms ease, color 140ms ease;
+    }
+
+    .icon-btn:hover {
+      border-color: rgba(66, 214, 232, 0.55);
+      color: var(--text-primary);
+    }
+
+    .icon-btn:active {
+      transform: scale(0.95);
+    }
+
+    .icon-btn[aria-pressed="true"] {
+      border-color: var(--cyan);
+      background: rgba(66, 214, 232, 0.16);
+      color: var(--text-primary);
+    }
+
+    .btn-label-sm {
+      display: none;
+    }
+
+    @media (min-width: 460px) {
+      .btn-label-sm {
+        display: inline;
+      }
+    }
+
+    .main-stage {
+      flex: 1;
+      width: 100%;
+      max-width: 780px;
+      margin: 0 auto;
+      padding: 16px 14px calc(28px + var(--safe-bottom));
+      display: flex;
+      flex-direction: column;
+    }
+
+    .screen {
+      display: none;
+      flex-direction: column;
+      gap: 16px;
+      width: 100%;
+    }
+
+    .screen.is-active {
+      display: flex;
+      animation: rdScreenIn 240ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.7rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+    }
+
+    .badge--violet {
+      background: rgba(135, 87, 247, 0.22);
+      border: 1px solid rgba(135, 87, 247, 0.52);
+      color: #DDD0FF;
+    }
+
+    .badge--cyan {
+      background: rgba(66, 214, 232, 0.16);
+      border: 1px solid rgba(66, 214, 232, 0.48);
+      color: #93F2FD;
+    }
+
+    .badge--green {
+      background: rgba(57, 217, 154, 0.16);
+      border: 1px solid rgba(57, 217, 154, 0.52);
+      color: #9CF6D2;
+    }
+
+    .btn-primary {
+      width: 100%;
+      min-height: 52px;
+      padding: 0 20px;
+      border-radius: 16px;
+      border: 1px solid rgba(66, 214, 232, 0.65);
+      background: linear-gradient(135deg, var(--violet) 0%, var(--teal) 60%, var(--cyan) 100%);
+      color: #FFFFFF;
+      font-size: 0.96rem;
+      font-weight: 900;
+      box-shadow: 0 10px 26px rgba(135, 87, 247, 0.38);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: transform 140ms ease, filter 140ms ease;
+    }
+
+    .btn-primary:hover {
+      filter: brightness(1.07);
+    }
+
+    .btn-primary:active {
+      transform: scale(0.98);
+    }
+
+    .btn-secondary {
+      width: 100%;
+      min-height: 48px;
+      padding: 0 16px;
+      border-radius: 14px;
+      border: 1px solid rgba(66, 214, 232, 0.38);
+      background: rgba(32, 40, 66, 0.88);
+      color: var(--text-primary);
+      font-size: 0.88rem;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: transform 140ms ease, border-color 140ms ease, background 140ms ease;
+    }
+
+    .btn-secondary:hover {
+      border-color: var(--cyan);
+      background: rgba(42, 52, 86, 0.95);
+    }
+
+    .btn-secondary:active {
+      transform: scale(0.97);
+    }
+
+    /* =========================================================================
+       SCREEN 1: INTRO SCREEN
+       ========================================================================= */
+    .intro-card {
+      position: relative;
+      overflow: hidden;
+      border-radius: 28px;
+      border: 1px solid rgba(66, 214, 232, 0.42);
+      background:
+        radial-gradient(ellipse at 20% 10%, rgba(135, 87, 247, 0.34), transparent 55%),
+        radial-gradient(ellipse at 85% 90%, rgba(36, 198, 183, 0.24), transparent 52%),
+        linear-gradient(160deg, rgba(23, 29, 50, 0.97) 0%, rgba(11, 13, 25, 0.98) 100%);
+      padding: 24px 18px 22px;
+      box-shadow: 0 22px 52px rgba(4, 7, 18, 0.65);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 16px;
+    }
+
+    .intro-badges {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 7px;
+    }
+
+    .intro-title {
+      margin: 0;
+      font-size: clamp(1.9rem, 7.2vw, 2.7rem);
+      font-weight: 900;
+      letter-spacing: -0.03em;
+      line-height: 1.06;
+    }
+
+    .intro-title-grad {
+      background: linear-gradient(135deg, #FFFFFF 12%, #39D99A 52%, #42D6E8 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .intro-art-wrap {
+      width: 100%;
+      max-width: 360px;
+      border-radius: 22px;
+      overflow: hidden;
+      border: 1px solid rgba(66, 214, 232, 0.36);
+      background: rgba(11, 13, 25, 0.78);
+      box-shadow: 0 14px 32px rgba(4, 7, 18, 0.6);
+    }
+
+    .intro-art-wrap svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .intro-bolt-pulse {
+      transform-origin: 180px 86px;
+      animation: rdBoltPulse 2s ease-in-out infinite;
+    }
+
+    .intro-desc {
+      margin: 0;
+      max-width: 44ch;
+      font-size: 0.92rem;
+      line-height: 1.52;
+      color: var(--text-secondary);
+    }
+
+    .intro-actions {
+      width: 100%;
+      max-width: 360px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .intro-features {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .intro-feat-pill {
+      padding: 10px 8px;
+      border-radius: 14px;
+      background: rgba(11, 13, 25, 0.64);
+      border: 1px solid var(--border-default);
+      font-size: 0.72rem;
+      font-weight: 800;
+      color: var(--text-secondary);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .intro-feat-pill strong {
+      color: var(--text-primary);
+      font-size: 0.82rem;
+    }
+
+    /* =========================================================================
+       SCREEN 2: PLAYER SETUP
+       ========================================================================= */
+    .setup-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .setup-title {
+      margin: 0;
+      font-size: 1.32rem;
+      font-weight: 900;
+      letter-spacing: -0.02em;
+    }
+
+    .setup-players-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 14px;
+    }
+
+    @media (min-width: 680px) {
+      .setup-players-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    .setup-player-card {
+      border-radius: 22px;
+      padding: 16px;
+      background: linear-gradient(165deg, rgba(23, 29, 50, 0.97) 0%, rgba(14, 18, 34, 0.98) 100%);
+      border: 1px solid var(--border-default);
+      box-shadow: 0 14px 30px rgba(4, 7, 18, 0.48);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .setup-player-card--p1 {
+      border-color: rgba(135, 87, 247, 0.52);
+      background:
+        radial-gradient(circle at 90% 10%, rgba(135, 87, 247, 0.24), transparent 56%),
+        linear-gradient(165deg, rgba(23, 29, 50, 0.97) 0%, rgba(14, 18, 34, 0.98) 100%);
+    }
+
+    .setup-player-card--p2 {
+      border-color: rgba(66, 214, 232, 0.5);
+      background:
+        radial-gradient(circle at 90% 10%, rgba(36, 198, 183, 0.22), transparent 56%),
+        linear-gradient(165deg, rgba(23, 29, 50, 0.97) 0%, rgba(14, 18, 34, 0.98) 100%);
+    }
+
+    .setup-player-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .setup-player-preview {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .setup-avatar-ring {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      padding: 3px;
+      background: conic-gradient(from 0deg, var(--violet), var(--cyan), var(--teal), var(--violet));
+      flex-shrink: 0;
+    }
+
+    .setup-avatar-inner {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #242E4D, #0B0D19);
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+    }
+
+    .setup-avatar-inner svg {
+      width: 48px;
+      height: 48px;
+      display: block;
+    }
+
+    .setup-role-title {
+      font-size: 0.7rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+    }
+
+    .setup-mascot-label {
+      font-size: 0.94rem;
+      font-weight: 900;
+      color: var(--text-primary);
+    }
+
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .field-label {
+      font-size: 0.76rem;
+      font-weight: 800;
+      color: var(--text-secondary);
+    }
+
+    .text-input {
+      width: 100%;
+      min-height: 48px;
+      padding: 0 14px;
+      border-radius: 13px;
+      border: 1px solid var(--border-default);
+      background: rgba(11, 13, 25, 0.88);
+      color: var(--text-primary);
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .text-input:focus {
+      border-color: var(--cyan);
+    }
+
+    .text-input.is-error {
+      border-color: var(--danger-red);
+      box-shadow: 0 0 0 3px rgba(255, 99, 124, 0.25);
+    }
+
+    .mascot-mini-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 6px;
+    }
+
+    .mascot-mini-btn {
+      aspect-ratio: 1 / 1;
+      min-height: 48px;
+      padding: 4px;
+      border-radius: 13px;
+      border: 1.5px solid var(--border-default);
+      background: rgba(11, 13, 25, 0.78);
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      transition: transform 120ms ease, border-color 120ms ease;
+    }
+
+    .mascot-mini-btn svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .mascot-mini-btn.is-selected-p1 {
+      border-color: var(--violet);
+      background: rgba(135, 87, 247, 0.24);
+      box-shadow: 0 0 14px rgba(135, 87, 247, 0.45);
+    }
+
+    .mascot-mini-btn.is-selected-p2 {
+      border-color: var(--cyan);
+      background: rgba(66, 214, 232, 0.2);
+      box-shadow: 0 0 14px rgba(66, 214, 232, 0.45);
+    }
+
+    .match-config-card {
+      border-radius: 20px;
+      padding: 15px 16px;
+      background: rgba(23, 29, 50, 0.94);
+      border: 1px solid var(--border-default);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .match-mode-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .mode-btn {
+      min-height: 54px;
+      padding: 8px 6px;
+      border-radius: 14px;
+      border: 1.5px solid var(--border-default);
+      background: rgba(11, 13, 25, 0.76);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+    }
+
+    .mode-btn-title {
+      font-size: 0.86rem;
+      font-weight: 900;
+    }
+
+    .mode-btn-sub {
+      font-size: 0.68rem;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .mode-btn.is-selected {
+      border-color: var(--cyan);
+      background: linear-gradient(135deg, rgba(135, 87, 247, 0.26), rgba(36, 198, 183, 0.2));
+      box-shadow: 0 0 16px rgba(66, 214, 232, 0.22);
+    }
+
+    .mode-btn.is-selected .mode-btn-sub {
+      color: var(--cyan);
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-top: 8px;
+      border-top: 1px solid rgba(48, 58, 85, 0.7);
+    }
+
+    .toggle-copy {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .toggle-copy strong {
+      font-size: 0.84rem;
+    }
+
+    .toggle-copy span {
+      font-size: 0.73rem;
+      color: var(--text-secondary);
+    }
+
+    .pill-switch {
+      min-width: 78px;
+      min-height: 44px;
+      padding: 0 12px;
+      border-radius: 999px;
+      border: 1.5px solid var(--border-default);
+      background: rgba(11, 13, 25, 0.85);
+      font-size: 0.76rem;
+      font-weight: 900;
+      flex-shrink: 0;
+    }
+
+    .pill-switch[aria-pressed="true"] {
+      border-color: var(--cyan);
+      background: rgba(66, 214, 232, 0.18);
+      color: #93F2FD;
+    }
+
+    .setup-error {
+      padding: 10px 13px;
+      border-radius: 12px;
+      background: rgba(255, 99, 124, 0.16);
+      border: 1px solid rgba(255, 99, 124, 0.48);
+      color: #FFB3BF;
+      font-size: 0.82rem;
+      font-weight: 700;
+    }
+
+    /* =========================================================================
+       SCREEN 3: FULL-VIEWPORT SPLIT-SCREEN REFLEX ARENA
+       ========================================================================= */
+    .arena-screen {
+      height: 100dvh;
+      width: 100%;
+      max-width: 680px;
+      margin: 0 auto;
+      padding: calc(8px + var(--safe-top)) 10px calc(8px + var(--safe-bottom));
+      gap: 8px;
+      justify-content: space-between;
+    }
+
+    .pad-zone {
+      position: relative;
+      flex: 1 1 0;
+      min-height: 0;
+      width: 100%;
+      border-radius: 24px;
+      border: 2px solid var(--border-default);
+      background: linear-gradient(160deg, rgba(23, 29, 50, 0.96) 0%, rgba(11, 13, 25, 0.98) 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 14px 16px;
+      text-align: center;
+      overflow: hidden;
+      transition: background 110ms ease, border-color 110ms ease, box-shadow 110ms ease, transform 90ms ease;
+    }
+
+    .pad-zone--p2.is-mirrored {
+      transform: rotate(180deg);
+    }
+
+    .pad-zone--p1 {
+      border-color: rgba(135, 87, 247, 0.55);
+      background:
+        radial-gradient(circle at 50% 80%, rgba(135, 87, 247, 0.24), transparent 62%),
+        linear-gradient(160deg, rgba(23, 29, 50, 0.96) 0%, rgba(11, 13, 25, 0.98) 100%);
+    }
+
+    .pad-zone--p2 {
+      border-color: rgba(66, 214, 232, 0.52);
+      background:
+        radial-gradient(circle at 50% 80%, rgba(36, 198, 183, 0.22), transparent 62%),
+        linear-gradient(160deg, rgba(23, 29, 50, 0.96) 0%, rgba(11, 13, 25, 0.98) 100%);
+    }
+
+    /* Arena Phase Visual States */
+    .pad-zone.phase-wait {
+      border-color: rgba(255, 190, 98, 0.72);
+      background:
+        radial-gradient(circle at 50% 50%, rgba(255, 190, 98, 0.16), transparent 64%),
+        linear-gradient(160deg, rgba(34, 26, 28, 0.96) 0%, rgba(14, 13, 22, 0.98) 100%);
+    }
+
+    .pad-zone.phase-go {
+      border-color: #7CF5C5;
+      background:
+        radial-gradient(circle at 50% 50%, rgba(57, 217, 154, 0.48), rgba(36, 198, 183, 0.28) 55%, rgba(11, 28, 30, 0.96) 100%);
+      box-shadow: inset 0 0 36px rgba(57, 217, 154, 0.45), 0 0 28px rgba(57, 217, 154, 0.45);
+    }
+
+    .pad-zone.phase-win {
+      border-color: var(--go-green);
+      background:
+        radial-gradient(circle at 50% 50%, rgba(57, 217, 154, 0.34), rgba(14, 26, 36, 0.96) 72%);
+      box-shadow: 0 0 28px rgba(57, 217, 154, 0.35);
+    }
+
+    .pad-zone.phase-foul {
+      border-color: var(--danger-red);
+      background:
+        radial-gradient(circle at 50% 50%, rgba(255, 99, 124, 0.36), rgba(30, 12, 22, 0.97) 72%);
+      box-shadow: 0 0 28px rgba(255, 99, 124, 0.38);
+    }
+
+    .pad-zone.phase-lose {
+      opacity: 0.62;
+    }
+
+    .pad-hud {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      pointer-events: none;
+    }
+
+    .pad-player {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .pad-avatar {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #242E4D, #0B0D19);
+      border: 2px solid var(--border-default);
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .pad-avatar svg {
+      width: 40px;
+      height: 40px;
+      display: block;
+    }
+
+    .pad-name-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      min-width: 0;
+    }
+
+    .pad-name {
+      font-size: 0.9rem;
+      font-weight: 900;
+      max-width: 140px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .pad-pips {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      margin-top: 3px;
+    }
+
+    .win-pip {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: rgba(118, 131, 161, 0.28);
+      border: 1px solid var(--border-default);
+    }
+
+    .win-pip.is-p1 {
+      background: var(--violet);
+      border-color: #C4B5FD;
+      box-shadow: 0 0 8px rgba(135, 87, 247, 0.8);
+    }
+
+    .win-pip.is-p2 {
+      background: var(--cyan);
+      border-color: #93F2FD;
+      box-shadow: 0 0 8px rgba(66, 214, 232, 0.8);
+    }
+
+    .pad-score {
+      font-family: var(--font-mono);
+      font-size: 1.65rem;
+      font-weight: 900;
+      line-height: 1;
+    }
+
+    .pad-center {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      pointer-events: none;
+    }
+
+    .pad-signal {
+      font-size: clamp(1.55rem, 6.8vw, 2.35rem);
+      font-weight: 900;
+      letter-spacing: -0.02em;
+      line-height: 1.05;
+    }
+
+    .pad-sub {
+      font-size: 0.84rem;
+      font-weight: 800;
+      color: var(--text-secondary);
+      max-width: 28ch;
+    }
+
+    .pad-zone.phase-go .pad-signal {
+      color: #FFFFFF;
+      text-shadow: 0 0 20px rgba(57, 217, 154, 0.9);
+      transform: scale(1.06);
+    }
+
+    .pad-zone.phase-go .pad-sub {
+      color: #D1FAE5;
+    }
+
+    .pad-zone.phase-wait .pad-signal {
+      color: var(--warn-amber);
+    }
+
+    .pad-zone.phase-foul .pad-signal {
+      color: #FFB3BF;
+    }
+
+    .pad-best {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 800;
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+
+    /* Center Divider Strip */
+    .arena-divider {
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 8px;
+      border-radius: 16px;
+      background: rgba(17, 22, 41, 0.94);
+      border: 1px solid rgba(66, 214, 232, 0.3);
+    }
+
+    .arena-div-left,
+    .arena-div-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .arena-mini-btn {
+      min-width: 44px;
+      min-height: 44px;
+      padding: 0 10px;
+      border-radius: 11px;
+      border: 1px solid var(--border-default);
+      background: rgba(23, 29, 50, 0.95);
+      color: var(--text-primary);
+      font-size: 0.78rem;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+    }
+
+    .arena-mini-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .arena-center-cta {
+      flex: 1;
+      min-height: 46px;
+      padding: 0 14px;
+      border-radius: 12px;
+      border: 1px solid rgba(66, 214, 232, 0.65);
+      background: linear-gradient(135deg, var(--violet), var(--teal));
+      color: #FFFFFF;
+      font-size: 0.86rem;
+      font-weight: 900;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+
+    .arena-center-status {
+      flex: 1;
+      text-align: center;
+      font-size: 0.78rem;
+      font-weight: 900;
+      color: var(--text-secondary);
+      font-family: var(--font-mono);
+    }
+
+    /* =========================================================================
+       SCREEN 4: RESULTS SCREEN
+       ========================================================================= */
+    .results-card {
+      border-radius: 28px;
+      border: 1px solid rgba(66, 214, 232, 0.48);
+      background:
+        radial-gradient(ellipse at 50% 16%, rgba(135, 87, 247, 0.36), transparent 56%),
+        radial-gradient(ellipse at 50% 94%, rgba(36, 198, 183, 0.24), transparent 54%),
+        linear-gradient(160deg, rgba(23, 29, 50, 0.97) 0%, rgba(11, 13, 25, 0.99) 100%);
+      padding: 24px 18px 22px;
+      box-shadow: 0 22px 54px rgba(4, 7, 18, 0.68);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 16px;
+    }
+
+    .winner-stage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .winner-orbit {
+      position: relative;
+      width: 172px;
+      height: 172px;
+      display: grid;
+      place-items: center;
+    }
+
+    .winner-ring {
+      position: absolute;
+      inset: 4px;
+      border-radius: 50%;
+      padding: 3px;
+      background: conic-gradient(from 0deg, var(--violet), var(--cyan), var(--go-green), var(--violet));
+      -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3px));
+      mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3px));
+      animation: rdSpin 9s linear infinite;
+    }
+
+    .winner-mascot {
+      position: relative;
+      z-index: 2;
+      width: 152px;
+      height: 152px;
+      display: grid;
+      place-items: center;
+      animation: rdHop 1.8s ease-in-out infinite;
+    }
+
+    .winner-mascot svg {
+      width: 148px;
+      height: 148px;
+      display: block;
+      filter: drop-shadow(0 16px 24px rgba(4, 7, 18, 0.72));
+    }
+
+    .winner-pedestal {
+      width: 150px;
+      height: 22px;
+      margin-top: -12px;
+      border-radius: 50%;
+      background: radial-gradient(ellipse at center, rgba(66, 214, 232, 0.52), rgba(135, 87, 247, 0.28) 60%, transparent 100%);
+      border: 1.5px solid rgba(66, 214, 232, 0.55);
+    }
+
+    .results-title {
+      margin: 0;
+      font-size: clamp(1.55rem, 5.8vw, 2.2rem);
+      font-weight: 900;
+    }
+
+    .results-score-box {
+      display: inline-flex;
+      align-items: center;
+      gap: 16px;
+      padding: 12px 22px;
+      border-radius: 18px;
+      background: rgba(11, 13, 25, 0.76);
+      border: 1px solid rgba(66, 214, 232, 0.38);
+    }
+
+    .results-score-side {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+    }
+
+    .results-score-name {
+      font-size: 0.74rem;
+      font-weight: 800;
+      color: var(--text-secondary);
+      max-width: 100px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .results-score-num {
+      font-family: var(--font-mono);
+      font-size: 1.9rem;
+      font-weight: 900;
+      line-height: 1;
+    }
+
+    .results-stats-grid {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .stat-tile {
+      padding: 10px 6px;
+      border-radius: 14px;
+      background: rgba(11, 13, 25, 0.66);
+      border: 1px solid var(--border-default);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+    }
+
+    .stat-val {
+      font-family: var(--font-mono);
+      font-size: 1rem;
+      font-weight: 900;
+      color: var(--go-green);
+    }
+
+    .stat-lbl {
+      font-size: 0.65rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+    }
+
+    .results-actions {
+      width: 100%;
+      max-width: 380px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    /* =========================================================================
+       MODAL & TOAST
+       ========================================================================= */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(5, 7, 16, 0.84);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    @media (min-width: 640px) {
+      .modal-backdrop {
+        align-items: center;
+        padding: 20px;
+      }
+    }
+
+    .modal-sheet {
+      width: 100%;
+      max-width: 520px;
+      max-height: 86dvh;
+      display: flex;
+      flex-direction: column;
+      border-radius: 26px 26px 0 0;
+      border-top: 1px solid rgba(66, 214, 232, 0.52);
+      background: linear-gradient(180deg, var(--surface-elevated) 0%, var(--bg-secondary) 100%);
+      overflow: hidden;
+    }
+
+    @media (min-width: 640px) {
+      .modal-sheet {
+        border-radius: 26px;
+        border: 1px solid rgba(66, 214, 232, 0.52);
+      }
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border-default);
+    }
+
+    .modal-title {
+      margin: 0;
+      font-size: 1.15rem;
+      font-weight: 900;
+    }
+
+    .modal-body {
+      padding: 16px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      font-size: 0.88rem;
+      line-height: 1.5;
+      color: var(--text-secondary);
+    }
+
+    .rules-list {
+      margin: 0;
+      padding-left: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      color: var(--text-primary);
+    }
+
+    .modal-foot {
+      padding: 12px 16px calc(14px + var(--safe-bottom));
+      border-top: 1px solid var(--border-default);
+      background: var(--bg-base);
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: calc(18px + var(--safe-bottom));
+      transform: translateX(-50%) translateY(10px);
+      z-index: 75;
+      padding: 9px 16px;
+      border-radius: 999px;
+      border: 1px solid rgba(66, 214, 232, 0.55);
+      background: rgba(17, 22, 41, 0.96);
+      font-size: 0.8rem;
+      font-weight: 800;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 160ms ease, transform 160ms ease;
+    }
+
+    .toast.is-shown {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    @keyframes rdScreenIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes rdBoltPulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.09); }
+    }
+    @keyframes rdSpin {
+      to { transform: rotate(360deg); }
+    }
+    @keyframes rdHop {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-9px); }
+    }
+    @keyframes rdConfettiFall {
+      0% { opacity: 1; transform: translate(0, 0) rotate(0deg); }
+      100% { opacity: 0; transform: translate(var(--cx), var(--cy)) rotate(var(--cr)); }
+    }
+    @keyframes rdSparkFly {
+      0% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+      100% { opacity: 0; transform: translate(calc(-50% + var(--sx)), calc(-50% + var(--sy))) scale(0.15); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation: none !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+
+    html.pv-reduce-motion *,
+    html.pv-reduce-motion *::before,
+    html.pv-reduce-motion *::after {
+      animation: none !important;
+      transition-duration: 0.01ms !important;
+    }
+  </style>
+</head>
+<body>
+  <div class="cosmic-bg" aria-hidden="true">
+    <div class="cosmic-grid"></div>
+  </div>
+  <div id="fx-layer" class="fx-layer" aria-hidden="true"></div>
+
+  <div class="app-shell">
+    <!-- Sticky Top Bar -->
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand">
+          <div class="brand-icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+              <path d="M13 2L4 14h7l-1 8 10-12h-7l0-8z" stroke="#FFFFFF" stroke-width="2" stroke-linejoin="round" fill="rgba(66,214,232,0.35)" />
+            </svg>
+          </div>
+          <div class="brand-copy">
+            <span class="brand-name">PartyVerse</span>
+            <span class="brand-sub">Reaction Duel</span>
+          </div>
+        </div>
+
+        <div class="topbar-controls">
+          <button id="btn-sfx" type="button" class="icon-btn" aria-pressed="false" aria-label="Toggle sound effects">
+            <span id="sfx-icon" aria-hidden="true">🔇</span>
+            <span id="sfx-text" class="btn-label-sm">SFX Off</span>
+          </button>
+          <button id="btn-motion" type="button" class="icon-btn" aria-pressed="false" aria-label="Toggle reduced motion">
+            <span aria-hidden="true">🎞️</span>
+            <span id="motion-text" class="btn-label-sm">Full</span>
+          </button>
+          <button id="btn-top-help" type="button" class="icon-btn" aria-label="How to play">
+            <span aria-hidden="true">❓</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="main-stage">
+      <!-- SCREEN 1: INTRO -->
+      <section id="screen-intro" class="screen is-active" aria-labelledby="intro-title">
+        <div class="intro-card">
+          <div class="intro-badges">
+            <span class="badge badge--violet">Play Together. Win Together.</span>
+            <span class="badge badge--green">2 Players • Split-Screen</span>
+          </div>
+
+          <h1 id="intro-title" class="intro-title">
+            <span class="intro-title-grad">REACTION DUEL</span>
+          </h1>
+
+          <div class="intro-art-wrap" aria-hidden="true">
+            <svg viewBox="0 0 360 172" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <linearGradient id="rd-p1" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#8757F7" stop-opacity="0.45" />
+                  <stop offset="100%" stop-color="#111629" stop-opacity="0.95" />
+                </linearGradient>
+                <linearGradient id="rd-p2" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#111629" stop-opacity="0.95" />
+                  <stop offset="100%" stop-color="#24C6B7" stop-opacity="0.45" />
+                </linearGradient>
+                <linearGradient id="rd-bolt" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#FFFFFF" />
+                  <stop offset="50%" stop-color="#39D99A" />
+                  <stop offset="100%" stop-color="#42D6E8" />
+                </linearGradient>
+              </defs>
+              <rect x="0" y="0" width="180" height="172" fill="url(#rd-p1)" />
+              <rect x="180" y="0" width="180" height="172" fill="url(#rd-p2)" />
+              <line x1="180" y1="0" x2="180" y2="172" stroke="#42D6E8" stroke-width="2" stroke-dasharray="6 5" opacity="0.6" />
+              <circle cx="88" cy="86" r="36" fill="none" stroke="#8757F7" stroke-width="3" opacity="0.55" />
+              <text x="88" y="92" text-anchor="middle" fill="#E5D9FF" font-size="16" font-weight="900">P1</text>
+              <circle cx="272" cy="86" r="36" fill="none" stroke="#42D6E8" stroke-width="3" opacity="0.55" />
+              <text x="272" y="92" text-anchor="middle" fill="#93F2FD" font-size="16" font-weight="900">P2</text>
+              <g class="intro-bolt-pulse">
+                <circle cx="180" cy="86" r="32" fill="#0B0D19" stroke="#39D99A" stroke-width="3" />
+                <path d="M184 62 L166 88 H180 L176 110 L194 84 H180 Z" fill="url(#rd-bolt)" />
+              </g>
+            </svg>
+          </div>
+
+          <p class="intro-desc">
+            Sit face-to-face over one phone! Wait for the screen to flash neon green, then smash your half first. Tap too early and your opponent scores!
+          </p>
+
+          <div class="intro-actions">
+            <button id="btn-start-duel" type="button" class="btn-primary">
+              ⚡ Start Reflex Duel →
+            </button>
+            <button id="btn-how-to-play" type="button" class="btn-secondary">
+              ❓ How to Play
+            </button>
+          </div>
+
+          <div class="intro-features">
+            <div class="intro-feat-pill">
+              <strong>0.001s</strong>
+              <span>Millisecond Timer</span>
+            </div>
+            <div class="intro-feat-pill">
+              <strong>Split-Screen</strong>
+              <span>Face-to-Face</span>
+            </div>
+            <div class="intro-feat-pill">
+              <strong>False Start</strong>
+              <span>Penalty Rule</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SCREEN 2: PLAYER SETUP -->
+      <section id="screen-setup" class="screen" aria-labelledby="setup-heading">
+        <div class="setup-head">
+          <div>
+            <span class="badge badge--cyan" style="margin-bottom:4px;">2-Player Setup</span>
+            <h2 id="setup-heading" class="setup-title">Ready Your Thumbs</h2>
+          </div>
+          <button id="btn-setup-back" type="button" class="icon-btn" aria-label="Back to intro">
+            ← Back
+          </button>
+        </div>
+
+        <form id="setup-form" novalidate style="display:flex;flex-direction:column;gap:14px;">
+          <div class="setup-players-grid">
+            <!-- Player 1 (Bottom) -->
+            <article class="setup-player-card setup-player-card--p1">
+              <div class="setup-player-top">
+                <div class="setup-player-preview">
+                  <div class="setup-avatar-ring">
+                    <div id="setup-p1-avatar" class="setup-avatar-inner" aria-hidden="true"></div>
+                  </div>
+                  <div>
+                    <div class="setup-role-title">Player 1 • Bottom Zone</div>
+                    <div id="setup-p1-mascot-name" class="setup-mascot-label">Cyber Fox</div>
+                  </div>
+                </div>
+                <span class="badge badge--violet">Violet</span>
+              </div>
+
+              <div class="field-group">
+                <label for="input-p1-name" class="field-label">Player 1 Nickname</label>
+                <input id="input-p1-name" class="text-input" type="text" maxlength="16" autocomplete="off" value="Player 1" placeholder="Enter Player 1 name" />
+              </div>
+
+              <div class="field-group">
+                <span class="field-label">Select Player 1 Mascot</span>
+                <div id="p1-mascot-grid" class="mascot-mini-grid" role="group" aria-label="Player 1 mascot"></div>
+              </div>
+            </article>
+
+            <!-- Player 2 (Top) -->
+            <article class="setup-player-card setup-player-card--p2">
+              <div class="setup-player-top">
+                <div class="setup-player-preview">
+                  <div class="setup-avatar-ring">
+                    <div id="setup-p2-avatar" class="setup-avatar-inner" aria-hidden="true"></div>
+                  </div>
+                  <div>
+                    <div class="setup-role-title">Player 2 • Top Zone</div>
+                    <div id="setup-p2-mascot-name" class="setup-mascot-label">Astro Bot</div>
+                  </div>
+                </div>
+                <span class="badge badge--cyan">Cyan</span>
+              </div>
+
+              <div class="field-group">
+                <label for="input-p2-name" class="field-label">Player 2 Nickname</label>
+                <input id="input-p2-name" class="text-input" type="text" maxlength="16" autocomplete="off" value="Player 2" placeholder="Enter Player 2 name" />
+              </div>
+
+              <div class="field-group">
+                <span class="field-label">Select Player 2 Mascot</span>
+                <div id="p2-mascot-grid" class="mascot-mini-grid" role="group" aria-label="Player 2 mascot"></div>
+              </div>
+            </article>
+          </div>
+
+          <div class="match-config-card">
+            <span class="field-label">Match Length</span>
+            <div id="match-mode-grid" class="match-mode-grid" role="group" aria-label="Match length">
+              <button type="button" class="mode-btn" data-best-of="3" aria-pressed="false">
+                <span class="mode-btn-title">Best of 3</span>
+                <span class="mode-btn-sub">First to 2</span>
+              </button>
+              <button type="button" class="mode-btn is-selected" data-best-of="5" aria-pressed="true">
+                <span class="mode-btn-title">Best of 5</span>
+                <span class="mode-btn-sub">First to 3</span>
+              </button>
+              <button type="button" class="mode-btn" data-best-of="7" aria-pressed="false">
+                <span class="mode-btn-title">Best of 7</span>
+                <span class="mode-btn-sub">First to 4</span>
+              </button>
+            </div>
+
+            <div class="toggle-row">
+              <div class="toggle-copy">
+                <strong>Face-to-Face Flip (Top Player)</strong>
+                <span>Rotates Player 2's half 180° for sitting across one phone.</span>
+              </div>
+              <button id="btn-mirror-toggle" type="button" class="pill-switch" aria-pressed="true">
+                Flipped
+              </button>
+            </div>
+          </div>
+
+          <div id="setup-error" class="setup-error" role="alert" hidden></div>
+
+          <button id="btn-start-match" type="submit" class="btn-primary">
+            🚀 Enter Split-Screen Arena →
+          </button>
+        </form>
+      </section>
+
+      <!-- SCREEN 3: SPLIT-SCREEN ARENA -->
+      <section id="screen-game" class="screen arena-screen" aria-label="Reaction Duel Split-Screen Arena">
+        <!-- Player 2 Top Touch Zone -->
+        <button id="pad-p2" type="button" class="pad-zone pad-zone--p2 is-mirrored" aria-label="Player 2 tap zone">
+          <div class="pad-hud">
+            <div class="pad-player">
+              <div id="hud-p2-avatar" class="pad-avatar" aria-hidden="true"></div>
+              <div class="pad-name-wrap">
+                <span id="hud-p2-name" class="pad-name">Player 2</span>
+                <div id="hud-p2-pips" class="pad-pips" aria-hidden="true"></div>
+              </div>
+            </div>
+            <span id="hud-p2-score" class="pad-score" style="color:var(--cyan);">0</span>
+          </div>
+
+          <div class="pad-center">
+            <div id="p2-signal" class="pad-signal">READY</div>
+            <div id="p2-sub" class="pad-sub">Press Start Round in the center</div>
+          </div>
+
+          <div id="p2-best" class="pad-best">Best: —</div>
+        </button>
+
+        <!-- Center Control Strip -->
+        <div class="arena-divider">
+          <div class="arena-div-left">
+            <button id="btn-arena-exit" type="button" class="arena-mini-btn" aria-label="Exit to lobby">
+              🏠
+            </button>
+            <button id="btn-arena-sfx" type="button" class="arena-mini-btn" aria-pressed="false" aria-label="Toggle sound">
+              🔇
+            </button>
+          </div>
+
+          <button id="btn-round-action" type="button" class="arena-center-cta">
+            ⚡ Start Round 1
+          </button>
+          <div id="arena-live-status" class="arena-center-status" hidden>
+            HOLD...
+          </div>
+
+          <div class="arena-div-right">
+            <button id="btn-arena-restart" type="button" class="arena-mini-btn" aria-label="Restart round">
+              ↻
+            </button>
+          </div>
+        </div>
+
+        <!-- Player 1 Bottom Touch Zone -->
+        <button id="pad-p1" type="button" class="pad-zone pad-zone--p1" aria-label="Player 1 tap zone">
+          <div class="pad-hud">
+            <div class="pad-player">
+              <div id="hud-p1-avatar" class="pad-avatar" aria-hidden="true"></div>
+              <div class="pad-name-wrap">
+                <span id="hud-p1-name" class="pad-name">Player 1</span>
+                <div id="hud-p1-pips" class="pad-pips" aria-hidden="true"></div>
+              </div>
+            </div>
+            <span id="hud-p1-score" class="pad-score" style="color:#C4B5FD;">0</span>
+          </div>
+
+          <div class="pad-center">
+            <div id="p1-signal" class="pad-signal">READY</div>
+            <div id="p1-sub" class="pad-sub">Press Start Round in the center</div>
+          </div>
+
+          <div id="p1-best" class="pad-best">Best: —</div>
+        </button>
+      </section>
+
+      <!-- SCREEN 4: RESULTS -->
+      <section id="screen-results" class="screen" aria-labelledby="results-title">
+        <div class="results-card">
+          <span id="results-badge" class="badge badge--green">⚡ Reflex Champion</span>
+
+          <div class="winner-stage">
+            <div class="winner-orbit">
+              <div class="winner-ring"></div>
+              <div id="results-mascot-slot" class="winner-mascot"></div>
+            </div>
+            <div class="winner-pedestal" aria-hidden="true"></div>
+          </div>
+
+          <h2 id="results-title" class="results-title">Player 1 Wins!</h2>
+          <p id="results-subtitle" class="intro-desc" style="margin-top:-6px;">
+            Lightning-fast reflexes!
+          </p>
+
+          <div class="results-score-box" aria-label="Final score">
+            <div class="results-score-side">
+              <span id="res-p1-name" class="results-score-name">Player 1</span>
+              <span id="res-p1-score" class="results-score-num" style="color:#C4B5FD;">3</span>
+            </div>
+            <span style="font-size:1.2rem;font-weight:900;color:var(--text-muted);">—</span>
+            <div class="results-score-side">
+              <span id="res-p2-name" class="results-score-name">Player 2</span>
+              <span id="res-p2-score" class="results-score-num" style="color:var(--cyan);">1</span>
+            </div>
+          </div>
+
+          <div class="results-stats-grid" aria-label="Match statistics">
+            <div class="stat-tile">
+              <span id="stat-fastest" class="stat-val">—</span>
+              <span class="stat-lbl">Fastest Tap</span>
+            </div>
+            <div class="stat-tile">
+              <span id="stat-rounds" class="stat-val">4</span>
+              <span class="stat-lbl">Rounds</span>
+            </div>
+            <div class="stat-tile">
+              <span id="stat-fouls" class="stat-val">0</span>
+              <span class="stat-lbl">False Starts</span>
+            </div>
+          </div>
+
+          <div class="results-actions">
+            <button id="btn-rematch" type="button" class="btn-primary">
+              🔁 Rematch
+            </button>
+            <button id="btn-change-players" type="button" class="btn-secondary">
+              ✨ Change Players / Mode
+            </button>
+            <button id="btn-return-lobby" type="button" class="btn-secondary">
+              🏠 Return to Lobby
+            </button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- How to Play Modal -->
+  <div id="modal-help" class="modal-backdrop" hidden>
+    <div class="modal-sheet" role="dialog" aria-modal="true" aria-labelledby="help-modal-title">
+      <div class="modal-head">
+        <h2 id="help-modal-title" class="modal-title">How to Play Reaction Duel</h2>
+        <button id="btn-close-help" type="button" class="icon-btn" aria-label="Close instructions">✕</button>
+      </div>
+      <div class="modal-body">
+        <p style="margin:0;">
+          Place your phone flat between two players (or hold opposite ends) for a pure reflex showdown!
+        </p>
+        <ol class="rules-list">
+          <li><strong>Arm the Round:</strong> Tap <strong>Start Round</strong> in the center bar. Both pads turn amber—<strong>DO NOT TAP YET!</strong></li>
+          <li><strong>Wait for Green:</strong> After a random suspense delay (1.6s–4.4s), both halves flash bright neon green with <strong>⚡ TAP NOW!</strong></li>
+          <li><strong>Fastest Finger Scores:</strong> The first player to tap after green wins the round (+1 pt) and sees their reaction time in milliseconds.</li>
+          <li><strong>False Start Penalty:</strong> Tapping before the screen turns green triggers a <strong>FALSE START</strong> and awards <strong>+1 point</strong> directly to your opponent!</li>
+        </ol>
+      </div>
+      <div class="modal-foot">
+        <button id="btn-help-done" type="button" class="btn-primary">Got It!</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      /* =======================================================================
+         1. TEN ORIGINAL 3D PARTYVERSE MASCOTS
+         ======================================================================= */
+      const MASCOTS = [
+        { id: "cyber-fox", name: "Cyber Fox", title: "Neon Visor Ace" },
+        { id: "astro-bot", name: "Astro Bot", title: "Orbital Explorer" },
+        { id: "neon-cat", name: "Neon Cat", title: "Synthwave Trickster" },
+        { id: "frost-dragon", name: "Frost Dragon", title: "Glacier Guardian" },
+        { id: "solar-knight", name: "Solar Knight", title: "Starlight Champion" },
+        { id: "shadow-ninja", name: "Shadow Ninja", title: "Stealth Tactician" },
+        { id: "cosmic-panda", name: "Cosmic Panda", title: "Galactic Guardian" },
+        { id: "wizard-owl", name: "Wizard Owl", title: "Mystic Strategist" },
+        { id: "hyper-alien", name: "Hyper Alien", title: "Cosmic Voyager" },
+        { id: "pixel-bear", name: "Pixel Bear", title: "Digital Defender" }
+      ];
+
+      const MASCOT_TEMPLATES = {
+        "cyber-fox": `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200" aria-hidden="true">
+    <defs>
+      <radialGradient id="g3-gloss" cx="30%" cy="22%" r="72%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.52" />
+      <stop offset="48%" stop-color="#FFFFFF" stop-opacity="0.06" />
+      <stop offset="100%" stop-color="#050712" stop-opacity="0.34" />
+      </radialGradient>
+      <radialGradient id="m-cream" cx="40%" cy="30%" r="72%">
+      <stop offset="0%" stop-color="#FFFFFF" />
+      <stop offset="68%" stop-color="#FFEBD2" />
+      <stop offset="100%" stop-color="#E2B891" />
+      </radialGradient>
+      <radialGradient id="m-fox-fur" cx="34%" cy="26%" r="72%">
+      <stop offset="0%" stop-color="#FFD49E" />
+      <stop offset="40%" stop-color="#FB8524" />
+      <stop offset="82%" stop-color="#D94B12" />
+      <stop offset="100%" stop-color="#8A2807" />
+      </radialGradient>
+      <linearGradient id="m-jacket-dark" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#2E3B63" />
+      <stop offset="55%" stop-color="#171E36" />
+      <stop offset="100%" stop-color="#0B0F1E" />
+      </linearGradient>
+    </defs>
+            <ellipse cx="100" cy="182" rx="44" ry="9" fill="#040712" opacity="0.55" />
+            <g class="m-back">
+              <path d="M68 154 C24 148 16 110 46 104 C40 124 48 136 74 140 Z" fill="url(#m-fox-fur)" />
+              <path d="M26 116 C32 104 42 102 48 106 C42 114 36 120 26 116 Z" fill="#FFF7ED" />
+            </g>
+            <g class="m-torso">
+              <ellipse cx="83" cy="172" rx="14" ry="9" fill="#0F172A" stroke="#42D6E8" stroke-width="1.5" />
+              <ellipse cx="117" cy="172" rx="14" ry="9" fill="#0F172A" stroke="#42D6E8" stroke-width="1.5" />
+              <path d="M64 118 L136 118 L142 168 L58 168 Z" fill="url(#m-jacket-dark)" stroke="#42D6E8" stroke-width="2" />
+              <path d="M84 118 L100 148 L116 118 Z" fill="#8757F7" />
+              <path d="M64 122 C48 128 46 148 58 156 C66 158 72 148 72 136 Z" fill="url(#m-jacket-dark)" stroke="#42D6E8" stroke-width="1.4" />
+              <g class="m-arm-r">
+                <path d="M136 122 C152 128 154 148 142 156 C134 158 128 148 128 136 Z" fill="url(#m-jacket-dark)" stroke="#42D6E8" stroke-width="1.4" />
+                <circle cx="144" cy="152" r="7" fill="url(#m-fox-fur)" />
+              </g>
+            </g>
+            <g class="m-head">
+              <path d="M56 66 L44 18 L86 48 Z" fill="url(#m-fox-fur)" />
+              <path d="M58 60 L50 28 L78 48 Z" fill="#FFEBD2" />
+              <path d="M144 66 L156 18 L114 48 Z" fill="url(#m-fox-fur)" />
+              <path d="M142 60 L150 28 L122 48 Z" fill="#FFEBD2" />
+              <ellipse cx="100" cy="80" rx="46" ry="38" fill="url(#m-fox-fur)" />
+              <path d="M54 84 Q100 72 146 84 Q138 118 100 120 Q62 118 54 84 Z" fill="url(#m-cream)" />
+              <g class="m-eyes-open">
+                <ellipse cx="80" cy="80" rx="10.5" ry="12" fill="#FFFFFF" />
+                <ellipse cx="120" cy="80" rx="10.5" ry="12" fill="#FFFFFF" />
+                <ellipse cx="81" cy="81" rx="7" ry="8.5" fill="#10B981" />
+                <ellipse cx="119" cy="81" rx="7" ry="8.5" fill="#10B981" />
+                <circle cx="81" cy="81" r="4.2" fill="#0B0D19" />
+                <circle cx="119" cy="81" r="4.2" fill="#0B0D19" />
+                <circle cx="84" cy="77" r="2.8" fill="#FFFFFF" />
+                <circle cx="122" cy="77" r="2.8" fill="#FFFFFF" />
+              </g>
+              <g class="m-eyes-happy">
+                <path d="M70 82 Q80 70 90 82" fill="none" stroke="#0B0D19" stroke-width="4" stroke-linecap="round" />
+                <path d="M110 82 Q120 70 130 82" fill="none" stroke="#0B0D19" stroke-width="4" stroke-linecap="round" />
+              </g>
+              <rect x="60" y="54" width="80" height="16" rx="8" fill="#0B0D19" fill-opacity="0.74" stroke="#42D6E8" stroke-width="2.2" />
+              <line x1="70" y1="62" x2="108" y2="62" stroke="#42D6E8" stroke-width="2.5" stroke-linecap="round" opacity="0.75" />
+              <ellipse cx="100" cy="94" rx="6.5" ry="4.5" fill="#0B0D19" />
+              <path d="M88 103 Q100 112 112 103" fill="none" stroke="#7C2D12" stroke-width="3" stroke-linecap="round" />
+              <ellipse cx="100" cy="80" rx="46" ry="38" fill="url(#g3-gloss)" />
+            </g>
+          </svg>`,
+        "astro-bot": `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200" aria-hidden="true">
+    <defs>
+      <radialGradient id="g3-gloss" cx="30%" cy="22%" r="72%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.52" />
+      <stop offset="48%" stop-color="#FFFFFF" stop-opacity="0.06" />
+      <stop offset="100%" stop-color="#050712" stop-opacity="0.34" />
+      </radialGradient>
+      <radialGradient id="m-bot-shell" cx="32%" cy="24%" r="74%">
+      <stop offset="0%" stop-color="#FFFFFF" />
+      <stop offset="48%" stop-color="#DCE6F5" />
+      <stop offset="84%" stop-color="#8A9EC0" />
+      <stop offset="100%" stop-color="#4B5B7A" />
+      </radialGradient>
+    </defs>
+            <ellipse cx="100" cy="182" rx="42" ry="9" fill="#040712" opacity="0.55" />
+            <g class="m-back">
+              <rect x="62" y="120" width="76" height="40" rx="14" fill="#334155" stroke="#42D6E8" stroke-width="1.5" />
+              <ellipse cx="78" cy="164" rx="8" ry="12" fill="#42D6E8" opacity="0.72" />
+              <ellipse cx="122" cy="164" rx="8" ry="12" fill="#42D6E8" opacity="0.72" />
+            </g>
+            <g class="m-torso">
+              <rect x="68" y="118" width="64" height="50" rx="22" fill="url(#m-bot-shell)" />
+              <circle cx="100" cy="142" r="14" fill="#0B0D19" stroke="#42D6E8" stroke-width="2.2" />
+              <circle cx="100" cy="142" r="7" fill="#24C6B7" />
+              <rect x="46" y="122" width="18" height="34" rx="9" fill="url(#m-bot-shell)" />
+              <g class="m-arm-r">
+                <rect x="136" y="122" width="18" height="34" rx="9" fill="url(#m-bot-shell)" />
+              </g>
+            </g>
+            <g class="m-head">
+              <line x1="100" y1="16" x2="100" y2="34" stroke="#42D6E8" stroke-width="4" stroke-linecap="round" />
+              <circle cx="100" cy="14" r="7" fill="#39D99A" stroke="#FFFFFF" stroke-width="1.5" />
+              <rect x="44" y="62" width="12" height="28" rx="6" fill="#8757F7" />
+              <rect x="144" y="62" width="12" height="28" rx="6" fill="#8757F7" />
+              <rect x="52" y="34" width="96" height="82" rx="34" fill="url(#m-bot-shell)" />
+              <rect x="62" y="48" width="76" height="54" rx="22" fill="#0B0D19" stroke="#42D6E8" stroke-width="2.4" />
+              <g class="m-eyes-open">
+                <circle cx="84" cy="74" r="10.5" fill="#42D6E8" />
+                <circle cx="116" cy="74" r="10.5" fill="#42D6E8" />
+                <circle cx="87" cy="70" r="3.6" fill="#FFFFFF" />
+                <circle cx="119" cy="70" r="3.6" fill="#FFFFFF" />
+              </g>
+              <g class="m-eyes-happy">
+                <path d="M74 76 Q84 64 94 76" fill="none" stroke="#42D6E8" stroke-width="4.5" stroke-linecap="round" />
+                <path d="M106 76 Q116 64 126 76" fill="none" stroke="#42D6E8" stroke-width="4.5" stroke-linecap="round" />
+              </g>
+              <path d="M88 90 Q100 98 112 90" fill="none" stroke="#39D99A" stroke-width="3.5" stroke-linecap="round" />
+              <rect x="52" y="34" width="96" height="82" rx="34" fill="url(#g3-gloss)" />
+            </g>
+          </svg>`,
+        "neon-cat": `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200" aria-hidden="true">
+    <defs>
+      <radialGradient id="g3-gloss" cx="30%" cy="22%" r="72%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.52" />
+      <stop offset="48%" stop-color="#FFFFFF" stop-opacity="0.06" />
+      <stop offset="100%" stop-color="#050712" stop-opacity="0.34" />
+      </radialGradient>
+      <radialGradient id="m-cat-fur" cx="34%" cy="26%" r="72%">
+      <stop offset="0%" stop-color="#F3D9FF" />
+      <stop offset="42%" stop-color="#B074FA" />
+      <stop offset="82%" stop-color="#6F38D6" />
+      <stop offset="100%" stop-color="#3E1885" />
+      </radialGradient>
+    </defs>
+            <ellipse cx="100" cy="182" rx="42" ry="9" fill="#040712" opacity="0.55" />
+            <g class="m-back">
+              <path d="M126 154 C162 154 172 126 156 112 C148 122 152 138 128 142 Z" fill="url(#m-cat-fur)" />
+            </g>
+            <g class="m-torso">
+              <ellipse cx="84" cy="172" rx="13" ry="9" fill="#1E1038" />
+              <ellipse cx="116" cy="172" rx="13" ry="9" fill="#1E1038" />
+              <path d="M68 118 L132 118 L138 168 L62 168 Z" fill="#2B1454" stroke="#42D6E8" stroke-width="2" />
+              <path d="M86 118 Q100 132 114 118" fill="none" stroke="#F472B6" stroke-width="3" />
+              <rect x="48" y="122" width="16" height="32" rx="8" fill="url(#m-cat-fur)" />
+              <g class="m-arm-r">
+                <rect x="136" y="122" width="16" height="32" rx="8" fill="url(#m-cat-fur)" />
+              </g>
+            </g>
+            <g class="m-head">
+              <path d="M58 64 L52 20 L88 46 Z" fill="url(#m-cat-fur)" />
+              <path d="M62 58 L58 30 L82 48 Z" fill="#F472B6" />
+              <path d="M142 64 L148 20 L112 46 Z" fill="url(#m-cat-fur)" />
+              <path d="M138 58 L142 30 L118 48 Z" fill="#F472B6" />
+              <ellipse cx="100" cy="80" rx="44" ry="38" fill="url(#m-cat-fur)" />
+              <rect x="48" y="64" width="11" height="28" rx="5.5" fill="#0B0D19" stroke="#42D6E8" stroke-width="2" />
+              <rect x="141" y="64" width="11" height="28" rx="5.5" fill="#0B0D19" stroke="#42D6E8" stroke-width="2" />
+              <g class="m-eyes-open">
+                <ellipse cx="81" cy="80" rx="10.5" ry="12.5" fill="#FFFFFF" />
+                <ellipse cx="119" cy="80" rx="10.5" ry="12.5" fill="#FFFFFF" />
+                <ellipse cx="82" cy="81" rx="7" ry="9" fill="#F59E0B" />
+                <ellipse cx="118" cy="81" rx="7" ry="9" fill="#F59E0B" />
+                <circle cx="82" cy="81" r="4.2" fill="#0B0D19" />
+                <circle cx="118" cy="81" r="4.2" fill="#0B0D19" />
+                <circle cx="85" cy="77" r="2.8" fill="#FFFFFF" />
+                <circle cx="121" cy="77" r="2.8" fill="#FFFFFF" />
+              </g>
+              <g class="m-eyes-happy">
+                <path d="M71 82 Q81 70 91 82" fill="none" stroke="#0B0D19" stroke-width="4" stroke-linecap="round" />
+                <path d="M109 82 Q119 70 129 82" fill="none" stroke="#0B0D19" stroke-width="4" stroke-linecap="round" />
+              </g>
+              <polygon points="100,91 95,97 105,97" fill="#FF637C" />
+              <path d="M88 102 Q94 108 100 101 Q106 108 112 102" fill="none" stroke="#1E1038" stroke-width="3" stroke-linecap="round" />
+              <ellipse cx="100" cy="80" rx="44" ry="38" fill="url(#g3-gloss)" />
+            </g>
+          </svg>`,
+        "frost-dragon": `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200" aria-hidden="true">
+    <defs>
+      <radialGradient id="g3-gloss" cx="30%" cy="22%" r="72%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.52" />
+      <stop offset="48%" stop-color="#FFFFFF" stop-opacity="0.06" />
+      <stop offset="100%" stop-color="#050712" stop-opacity="0.34" />
+      </radialGradient>
+      <radialGradient id="g3-rim-cyan" cx="80%" cy="76%" r="65%">
+      <stop offset="0%" stop-color="#42D6E8" stop-opacity="0.32" />
+      <stop offset="65%" stop-color="#42D6E8" stop-opacity="0" />
+      </radialGradient>
+      <radialGradient id="m-dragon-belly" cx="42%" cy="28%" r="72%">
+      <stop offset="0%" stop-color="#FFFFFF" />
+      <stop offset="62%" stop-color="#C8F0FF" />
+      <stop offset="100%" stop-color="#78C8E8" />
+      </radialGradient>
+      <linearGradient id="m-dragon-ice" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F0FBFF" />
+      <stop offset="50%" stop-color="#7CE6FF" />
+      <stop offset="100%" stop-color="#2563EB" />
+      </linearGradient>
+      <radialGradient id="m-dragon-skin" cx="35%" cy="28%" r="72%">
+      <stop offset="0%" stop-color="#E0F7FF" />
+      <stop offset="38%" stop-color="#48D4F5" />
+      <stop offset="80%" stop-color="#0E8AC7" />
+      <stop offset="100%" stop-color="#074B7A" />
+      </radialGradient>
+    </defs>
+            <ellipse cx="100" cy="182" rx="44" ry="9" fill="#040712" opacity="0.55" />
+            <g class="m-back">
+              <path d="M74 128 C34 102 18 118 28 144 C42 138 56 144 74 148 Z" fill="url(#m-dragon-ice)" opacity="0.9" stroke="#C8F0FF" stroke-width="1.5" />
+              <path d="M126 128 C166 102 182 118 172 144 C158 138 144 144 126 148 Z" fill="url(#m-dragon-ice)" opacity="0.9" stroke="#C8F0FF" stroke-width="1.5" />
+              <path d="M128 158 C160 162 174 146 178 130 C168 136 158 148 132 146 Z" fill="url(#m-dragon-skin)" />
+              <polygon points="178,120 188,134 172,138" fill="#E0F7FF" />
+            </g>
+            <g class="m-torso">
+              <ellipse cx="82" cy="172" rx="15" ry="10" fill="#0B3E68" />
+              <ellipse cx="118" cy="172" rx="15" ry="10" fill="#0B3E68" />
+              <path d="M68 116 C66 148 72 172 100 172 C128 172 134 148 132 116 Z" fill="url(#m-dragon-skin)" />
+              <path d="M82 120 C80 148 86 168 100 168 C114 168 120 148 118 120 Z" fill="url(#m-dragon-belly)" />
+              <path d="M66 116 Q100 132 134 116 L128 130 Q100 142 72 130 Z" fill="#1E293B" stroke="#42D6E8" stroke-width="1.8" />
+              <polygon points="100,122 109,134 100,146 91,134" fill="#42D6E8" stroke="#FFFFFF" stroke-width="1.5" />
+              <path d="M68 122 C52 126 48 144 58 154 C66 158 74 148 74 136 Z" fill="url(#m-dragon-skin)" />
+              <g class="m-arm-r">
+                <path d="M132 122 C148 126 152 144 142 154 C134 158 126 148 126 136 Z" fill="url(#m-dragon-skin)" />
+                <circle cx="144" cy="150" r="6" fill="#C8F0FF" />
+              </g>
+            </g>
+            <g class="m-head">
+              <path d="M68 54 C54 34 46 20 56 16 C66 18 76 34 82 48 Z" fill="url(#m-dragon-ice)" />
+              <path d="M132 54 C146 34 154 20 144 16 C134 18 124 34 118 48 Z" fill="url(#m-dragon-ice)" />
+              <polygon points="56,74 36,64 48,88" fill="#7CE6FF" />
+              <polygon points="144,74 164,64 152,88" fill="#7CE6FF" />
+              <ellipse cx="100" cy="80" rx="44" ry="38" fill="url(#m-dragon-skin)" />
+              <ellipse cx="100" cy="96" rx="28" ry="18" fill="url(#m-dragon-belly)" />
+              <circle cx="91" cy="91" r="2.6" fill="#0B4F7A" />
+              <circle cx="109" cy="91" r="2.6" fill="#0B4F7A" />
+              <polygon points="100,48 107,61 100,68 93,61" fill="#E0F7FF" />
+              <g class="m-eyes-open">
+                <ellipse cx="80" cy="78" rx="11" ry="12.5" fill="#FFFFFF" />
+                <ellipse cx="120" cy="78" rx="11" ry="12.5" fill="#FFFFFF" />
+                <ellipse cx="82" cy="79" rx="7.5" ry="9" fill="#0F766E" />
+                <ellipse cx="118" cy="79" rx="7.5" ry="9" fill="#0F766E" />
+                <circle cx="82" cy="79" r="4.5" fill="#0B0D19" />
+                <circle cx="118" cy="79" r="4.5" fill="#0B0D19" />
+                <circle cx="85" cy="75" r="3" fill="#FFFFFF" />
+                <circle cx="121" cy="75" r="3" fill="#FFFFFF" />
+              </g>
+              <g class="m-eyes-happy">
+                <path d="M70 80 Q80 68 90 80" fill="none" stroke="#0B0D19" stroke-width="4" stroke-linecap="round" />
+                <path d="M110 80 Q120 68 130 80" fill="none" stroke="#0B0D19" stroke-width="4" stroke-linecap="round" />
+              </g>
+              <path d="M86 101 Q100 110 114 101" fill="none" stroke="#074B7A" stroke-width="3" stroke-linecap="round" />
+              <polygon points="91,103 94,109 97,104" fill="#FFFFFF" />
+              <ellipse cx="100" cy="80" rx="44" ry="38" fill="url(#g3-gloss)" />
+              <ellipse cx="100" cy="80" rx="44" ry="38" fill="url(#g3-rim-cyan)" />
+            </g>
+          </svg>`,
+        "solar-knight": `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200" aria-hidden="true">
+    <defs>
+      <radialGradient id="g3-gloss" cx="30%" cy="22%" r="72%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.52" />
+      <stop offset="48%" stop-color="#FFFFFF" stop-opacity="0.06" />
+      <stop offset="100%" stop-color="#050712" stop-opacity="0.34" />
+      </radialGradient>
+      <linearGradient id="m-jacket-dark" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#2E3B63" />
+      <stop offset="55%" stop-color="#171E36" />
+      <stop offset="100%" stop-color="#0B0F1E" />
+      </linearGradient>
+      <radialGradient id="m-knight-gold" cx="32%" cy="24%" r="74%">
+      <stop offset="0%" stop-color="#FFF7B3" />
+      <stop offset="42%" stop-color="#F9B826" />
+      <stop offset="80%" stop-color="#C9730A" />
+      <stop offset="100%" stop-color="#6E3904" />
+      </radialGradient>
+    </defs>
+            <ellipse cx="100" cy="182" rx="44" ry="9" fill="#040712" opacity="0.55" />
+            <g class="m-back">
+              <path d="M64 118 L44 170 L156 170 L136 118 Z" fill="#E11D48" />
+            </g>
+            <g class="m-torso">
+              <ellipse cx="83" cy="172" rx="14" ry="9" fill="#1E293B" />
+              <ellipse cx="117" cy="172" rx="14" ry="9" fill="#1E293B" />
+              <path d="M66 116 L134 116 L138 166 L62 166 Z" fill="url(#m-jacket-dark)" stroke="#F9B826" stroke-width="2.2" />
+              <circle cx="100" cy="140" r="12" fill="url(#m-knight-gold)" />
+              <rect x="46" y="120" width="18" height="34" rx="9" fill="url(#m-knight-gold)" />
+              <g class="m-arm-r">
+                <rect x="136" y="120" width="18" height="34" rx="9" fill="url(#m-knight-gold)" />
+              </g>
+            </g>
+            <g class="m-head">
+              <path d="M88 34 C94 12 106 12 112 34 Z" fill="#FF637C" />
+              <path d="M56 66 Q100 26 144 66 V98 Q100 122 56 98 Z" fill="url(#m-knight-gold)" />
+              <rect x="64" y="66" width="72" height="28" rx="12" fill="#0B0D19" stroke="#FEF08A" stroke-width="1.8" />
+              <g class="m-eyes-open">
+                <rect x="75" y="74" width="16" height="10" rx="5" fill="#FEF08A" />
+                <rect x="109" y="74" width="16" height="10" rx="5" fill="#FEF08A" />
+              </g>
+              <g class="m-eyes-happy">
+                <path d="M74 82 Q83 71 92 82" fill="none" stroke="#FEF08A" stroke-width="4" stroke-linecap="round" />
+                <path d="M108 82 Q117 71 126 82" fill="none" stroke="#FEF08A" stroke-width="4" stroke-linecap="round" />
+              </g>
+              <path d="M56 66 Q100 26 144 66 V98 Q100 122 56 98 Z" fill="url(#g3-gloss)" />
+            </g>
+          </svg>`,
+        "shadow-ninja": `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200" aria-hidden="true">
+    <defs>
+      <radialGradient id="g3-gloss" cx="30%" cy="22%" r="72%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.52" />
+      <stop offset="48%" stop-color="#FFFFFF" stop-opacity="0.06" />
+      <stop offset="100%" stop-color="#050712" stop-opacity="0.34" />
+      </radialGradient>
+      <radialGradient id="m-cream" cx="40%" cy="30%" r="72%">
+      <stop offset="0%" stop-color="#FFFFFF" />
+      <stop offset="68%" stop-color="#FFEBD2" />
+      <stop offset="100%" stop-color="#E2B891" />
+      </radialGradient>
+      <radialGradient id="m-ninja-suit" cx="34%" cy="24%" r="74%">
+      <stop offset="0%" stop-color="#495782" />
+      <stop offset="48%" stop-color="#232B47" />
+      <stop offset="100%" stop-color="#0D1121" />
+      </radialGradient>
+    </defs>
+            <ellipse cx="100" cy="182" rx="42" ry="9" fill="#040712" opacity="0.55" />
+            <g class="m-back">
+              <path d="M138 56 L176 42 L166 64 L138 66 Z" fill="#24C6B7" />
+              <path d="M138 62 L170 68 L160 80 L134 72 Z" fill="#0E7490" />
+            </g>
+            <g class="m-torso">
+              <ellipse cx="83" cy="172" rx="14" ry="9" fill="#0B0D19" />
+              <ellipse cx="117" cy="172" rx="14" ry="9" fill="#0B0D19" />
+              <path d="M68 118 L132 118 L136 168 L64 168 Z" fill="url(#m-ninja-suit)" stroke="#24C6B7" stroke-width="2" />
+              <path d="M72 120 L128 162 M128 120 L72 162" stroke="#8757F7" stroke-width="4" opacity="0.8" />
+              <rect x="48" y="122" width="16" height="32" rx="8" fill="url(#m-ninja-suit)" />
+              <g class="m-arm-r">
+                <rect x="136" y="122" width="16" height="32" rx="8" fill="url(#m-ninja-suit)" />
+              </g>
+            </g>
+            <g class="m-head">
+              <circle cx="100" cy="78" r="43" fill="url(#m-ninja-suit)" />
+              <rect x="55" y="52" width="90" height="13" rx="6.5" fill="#24C6B7" />
+              <rect x="66" y="65" width="68" height="26" rx="13" fill="url(#m-cream)" />
+              <g class="m-eyes-open">
+                <ellipse cx="83" cy="78" rx="8.5" ry="9.5" fill="#0B0D19" />
+                <ellipse cx="117" cy="78" rx="8.5" ry="9.5" fill="#0B0D19" />
+                <circle cx="85" cy="75" r="3" fill="#42D6E8" />
+                <circle cx="119" cy="75" r="3" fill="#42D6E8" />
+              </g>
+              <g class="m-eyes-happy">
+                <path d="M74 80 Q83 70 92 80" fill="none" stroke="#0B0D19" stroke-width="4" stroke-linecap="round" />
+                <path d="M108 80 Q117 70 126 80" fill="none" stroke="#0B0D19" stroke-width="4" stroke-linecap="round" />
+              </g>
+              <circle cx="100" cy="78" r="43" fill="url(#g3-gloss)" />
+            </g>
+          </svg>`,
+        "cosmic-panda": `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200" aria-hidden="true">
+    <defs>
+      <radialGradient id="g3-gloss" cx="30%" cy="22%" r="72%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.52" />
+      <stop offset="48%" stop-color="#FFFFFF" stop-opacity="0.06" />
+      <stop offset="100%" stop-color="#050712" stop-opacity="0.34" />
+      </radialGradient>
+      <linearGradient id="m-jacket-dark" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#2E3B63" />
+      <stop offset="55%" stop-color="#171E36" />
+      <stop offset="100%" stop-color="#0B0F1E" />
+      </linearGradient>
+      <radialGradient id="m-panda-white" cx="36%" cy="26%" r="72%">
+      <stop offset="0%" stop-color="#FFFFFF" />
+      <stop offset="66%" stop-color="#E7EDF8" />
+      <stop offset="100%" stop-color="#9EB0CC" />
+      </radialGradient>
+    </defs>
+            <ellipse cx="100" cy="182" rx="44" ry="9" fill="#040712" opacity="0.55" />
+            <g class="m-torso">
+              <ellipse cx="82" cy="172" rx="15" ry="10" fill="#0F172A" />
+              <ellipse cx="118" cy="172" rx="15" ry="10" fill="#0F172A" />
+              <path d="M64 118 C62 150 70 170 100 170 C130 170 138 150 136 118 Z" fill="url(#m-jacket-dark)" stroke="#39D99A" stroke-width="2" />
+              <circle cx="100" cy="144" r="14" fill="#39D99A" opacity="0.22" stroke="#39D99A" stroke-width="2" />
+              <rect x="46" y="122" width="18" height="32" rx="9" fill="#0F172A" />
+              <g class="m-arm-r">
+                <rect x="136" y="122" width="18" height="32" rx="9" fill="#0F172A" />
+              </g>
+            </g>
+            <g class="m-head">
+              <circle cx="62" cy="44" r="17" fill="#0F172A" />
+              <circle cx="138" cy="44" r="17" fill="#0F172A" />
+              <ellipse cx="100" cy="80" rx="45" ry="39" fill="url(#m-panda-white)" />
+              <ellipse cx="79" cy="79" rx="14" ry="16" transform="rotate(-14 79 79)" fill="#0F172A" />
+              <ellipse cx="121" cy="79" rx="14" ry="16" transform="rotate(14 121 79)" fill="#0F172A" />
+              <g class="m-eyes-open">
+                <circle cx="81" cy="78" r="6" fill="#39D99A" />
+                <circle cx="119" cy="78" r="6" fill="#39D99A" />
+                <circle cx="83" cy="75.5" r="2.5" fill="#FFFFFF" />
+                <circle cx="121" cy="75.5" r="2.5" fill="#FFFFFF" />
+              </g>
+              <g class="m-eyes-happy">
+                <path d="M72 80 Q80 70 88 80" fill="none" stroke="#39D99A" stroke-width="4" stroke-linecap="round" />
+                <path d="M112 80 Q120 70 128 80" fill="none" stroke="#39D99A" stroke-width="4" stroke-linecap="round" />
+              </g>
+              <ellipse cx="100" cy="94" rx="7.5" ry="5" fill="#0F172A" />
+              <path d="M89 103 Q100 111 111 103" fill="none" stroke="#0F172A" stroke-width="3" stroke-linecap="round" />
+              <ellipse cx="100" cy="80" rx="45" ry="39" fill="url(#g3-gloss)" />
+            </g>
+          </svg>`,
+        "wizard-owl": `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200" aria-hidden="true">
+    <defs>
+      <linearGradient id="g-violet-cyan" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#8757F7" />
+      <stop offset="100%" stop-color="#42D6E8" />
+      </linearGradient>
+      <radialGradient id="g3-gloss" cx="30%" cy="22%" r="72%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.52" />
+      <stop offset="48%" stop-color="#FFFFFF" stop-opacity="0.06" />
+      <stop offset="100%" stop-color="#050712" stop-opacity="0.34" />
+      </radialGradient>
+      <radialGradient id="m-owl-plumage" cx="35%" cy="26%" r="74%">
+      <stop offset="0%" stop-color="#F6C382" />
+      <stop offset="46%" stop-color="#BD6F2C" />
+      <stop offset="86%" stop-color="#7A3F13" />
+      <stop offset="100%" stop-color="#4A2208" />
+      </radialGradient>
+    </defs>
+            <ellipse cx="100" cy="182" rx="42" ry="9" fill="#040712" opacity="0.55" />
+            <g class="m-torso">
+              <path d="M64 118 L136 118 L146 172 L54 172 Z" fill="#312E81" stroke="#FFBE62" stroke-width="2" />
+              <polygon points="100,126 108,140 100,154 92,140" fill="#42D6E8" />
+              <path d="M64 122 C46 130 44 150 56 158 C64 156 70 146 70 136 Z" fill="url(#m-owl-plumage)" />
+              <g class="m-arm-r">
+                <path d="M136 122 C154 130 156 150 144 158 C136 156 130 146 130 136 Z" fill="url(#m-owl-plumage)" />
+              </g>
+            </g>
+            <g class="m-head">
+              <circle cx="100" cy="84" r="41" fill="url(#m-owl-plumage)" />
+              <polygon points="100,8 58,56 142,56" fill="url(#g-violet-cyan)" />
+              <ellipse cx="100" cy="56" rx="52" ry="10" fill="#4C1D95" stroke="#FFBE62" stroke-width="2" />
+              <circle cx="80" cy="82" r="15" fill="#FEF3C7" stroke="#FFBE62" stroke-width="2.5" />
+              <circle cx="120" cy="82" r="15" fill="#FEF3C7" stroke="#FFBE62" stroke-width="2.5" />
+              <g class="m-eyes-open">
+                <circle cx="80" cy="82" r="7.5" fill="#0B0D19" />
+                <circle cx="120" cy="82" r="7.5" fill="#0B0D19" />
+                <circle cx="83" cy="79" r="2.8" fill="#FFFFFF" />
+                <circle cx="123" cy="79" r="2.8" fill="#FFFFFF" />
+              </g>
+              <g class="m-eyes-happy">
+                <path d="M71 84 Q80 74 89 84" fill="none" stroke="#0B0D19" stroke-width="4" stroke-linecap="round" />
+                <path d="M111 84 Q120 74 129 84" fill="none" stroke="#0B0D19" stroke-width="4" stroke-linecap="round" />
+              </g>
+              <polygon points="100,89 92,102 108,102" fill="#F59E0B" />
+              <circle cx="100" cy="84" r="41" fill="url(#g3-gloss)" />
+            </g>
+          </svg>`,
+        "hyper-alien": `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200" aria-hidden="true">
+    <defs>
+      <radialGradient id="g3-gloss" cx="30%" cy="22%" r="72%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.52" />
+      <stop offset="48%" stop-color="#FFFFFF" stop-opacity="0.06" />
+      <stop offset="100%" stop-color="#050712" stop-opacity="0.34" />
+      </radialGradient>
+      <radialGradient id="m-alien-skin" cx="34%" cy="24%" r="74%">
+      <stop offset="0%" stop-color="#C7FFCE" />
+      <stop offset="42%" stop-color="#43E38B" />
+      <stop offset="82%" stop-color="#149A57" />
+      <stop offset="100%" stop-color="#0B5932" />
+      </radialGradient>
+    </defs>
+            <ellipse cx="100" cy="182" rx="42" ry="9" fill="#040712" opacity="0.55" />
+            <g class="m-torso">
+              <ellipse cx="83" cy="172" rx="14" ry="9" fill="#064E3B" />
+              <ellipse cx="117" cy="172" rx="14" ry="9" fill="#064E3B" />
+              <rect x="68" y="118" width="64" height="50" rx="22" fill="#0F2E38" stroke="#42D6E8" stroke-width="2" />
+              <circle cx="100" cy="142" r="11" fill="#8757F7" />
+              <rect x="48" y="122" width="16" height="32" rx="8" fill="url(#m-alien-skin)" />
+              <g class="m-arm-r">
+                <rect x="136" y="122" width="16" height="32" rx="8" fill="url(#m-alien-skin)" />
+              </g>
+            </g>
+            <g class="m-head">
+              <line x1="76" y1="24" x2="84" y2="44" stroke="#39D99A" stroke-width="4.5" stroke-linecap="round" />
+              <circle cx="74" cy="22" r="7" fill="#42D6E8" />
+              <line x1="124" y1="24" x2="116" y2="44" stroke="#39D99A" stroke-width="4.5" stroke-linecap="round" />
+              <circle cx="126" cy="22" r="7" fill="#42D6E8" />
+              <ellipse cx="100" cy="80" rx="45" ry="38" fill="url(#m-alien-skin)" />
+              <g class="m-eyes-open">
+                <circle cx="76" cy="80" r="9.5" fill="#FFFFFF" />
+                <circle cx="100" cy="68" r="11" fill="#FFFFFF" />
+                <circle cx="124" cy="80" r="9.5" fill="#FFFFFF" />
+                <circle cx="76" cy="80" r="5.5" fill="#0B0D19" />
+                <circle cx="100" cy="68" r="6.5" fill="#0B0D19" />
+                <circle cx="124" cy="80" r="5.5" fill="#0B0D19" />
+                <circle cx="78" cy="77" r="2.2" fill="#FFFFFF" />
+                <circle cx="103" cy="65" r="2.6" fill="#FFFFFF" />
+                <circle cx="126" cy="77" r="2.2" fill="#FFFFFF" />
+              </g>
+              <g class="m-eyes-happy">
+                <path d="M68 82 Q76 72 84 82" fill="none" stroke="#0B0D19" stroke-width="3.6" stroke-linecap="round" />
+                <path d="M91 70 Q100 60 109 70" fill="none" stroke="#0B0D19" stroke-width="3.6" stroke-linecap="round" />
+                <path d="M116 82 Q124 72 132 82" fill="none" stroke="#0B0D19" stroke-width="3.6" stroke-linecap="round" />
+              </g>
+              <path d="M84 100 Q100 110 116 100" fill="none" stroke="#064E3B" stroke-width="3.2" stroke-linecap="round" />
+              <ellipse cx="100" cy="80" rx="45" ry="38" fill="url(#g3-gloss)" />
+            </g>
+          </svg>`,
+        "pixel-bear": `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200" aria-hidden="true">
+    <defs>
+      <radialGradient id="g3-gloss" cx="30%" cy="22%" r="72%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.52" />
+      <stop offset="48%" stop-color="#FFFFFF" stop-opacity="0.06" />
+      <stop offset="100%" stop-color="#050712" stop-opacity="0.34" />
+      </radialGradient>
+      <radialGradient id="m-bear-fur" cx="34%" cy="26%" r="74%">
+      <stop offset="0%" stop-color="#F8BA6E" />
+      <stop offset="46%" stop-color="#C86D24" />
+      <stop offset="84%" stop-color="#853E0F" />
+      <stop offset="100%" stop-color="#4D2106" />
+      </radialGradient>
+      <radialGradient id="m-cream" cx="40%" cy="30%" r="72%">
+      <stop offset="0%" stop-color="#FFFFFF" />
+      <stop offset="68%" stop-color="#FFEBD2" />
+      <stop offset="100%" stop-color="#E2B891" />
+      </radialGradient>
+    </defs>
+            <ellipse cx="100" cy="182" rx="44" ry="9" fill="#040712" opacity="0.55" />
+            <g class="m-torso">
+              <ellipse cx="83" cy="172" rx="14" ry="9" fill="#451A03" />
+              <ellipse cx="117" cy="172" rx="14" ry="9" fill="#451A03" />
+              <rect x="64" y="118" width="72" height="50" rx="16" fill="#1E293B" stroke="#F59E0B" stroke-width="2.2" />
+              <path d="M100 132 V152 M90 142 H110" stroke="#42D6E8" stroke-width="5" stroke-linecap="round" />
+              <rect x="46" y="122" width="16" height="32" rx="8" fill="url(#m-bear-fur)" />
+              <g class="m-arm-r">
+                <rect x="138" y="122" width="16" height="32" rx="8" fill="url(#m-bear-fur)" />
+              </g>
+            </g>
+            <g class="m-head">
+              <rect x="52" y="30" width="26" height="26" rx="9" fill="#78350F" />
+              <rect x="122" y="30" width="26" height="26" rx="9" fill="#78350F" />
+              <rect x="56" y="42" width="88" height="76" rx="26" fill="url(#m-bear-fur)" />
+              <rect x="74" y="80" width="52" height="30" rx="14" fill="url(#m-cream)" />
+              <g class="m-eyes-open">
+                <rect x="73" y="64" width="14" height="14" rx="4" fill="#0B0D19" />
+                <rect x="113" y="64" width="14" height="14" rx="4" fill="#0B0D19" />
+                <rect x="77" y="67" width="4.5" height="4.5" rx="1.5" fill="#42D6E8" />
+                <rect x="117" y="67" width="4.5" height="4.5" rx="1.5" fill="#42D6E8" />
+              </g>
+              <g class="m-eyes-happy">
+                <path d="M72 74 Q80 64 88 74" fill="none" stroke="#0B0D19" stroke-width="4" stroke-linecap="round" />
+                <path d="M112 74 Q120 64 128 74" fill="none" stroke="#0B0D19" stroke-width="4" stroke-linecap="round" />
+              </g>
+              <rect x="93" y="86" width="14" height="9" rx="4" fill="#0B0D19" />
+              <path d="M90 101 Q100 108 110 101" fill="none" stroke="#451A03" stroke-width="3" stroke-linecap="round" />
+              <rect x="56" y="42" width="88" height="76" rx="26" fill="url(#g3-gloss)" />
+            </g>
+          </svg>`
+      };
+
+      let svgUid = 0;
+
+      function escapeHtml(val) {
+        return String(val ?? "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      function namespaceSvg(svgMarkup, token) {
+        svgUid += 1;
+        const prefix = `rd-${token}-${svgUid}-`;
+        const ids = new Set();
+        svgMarkup.replace(/\bid="([^"]+)"/g, (_, idVal) => {
+          ids.add(idVal);
+          return "";
+        });
+        let out = svgMarkup;
+        ids.forEach((rawId) => {
+          const esc = rawId.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+          const next = `${prefix}${rawId}`;
+          out = out
+            .replace(new RegExp(`\\bid="${esc}"`, "g"), `id="${next}"`)
+            .replace(new RegExp(`url\\(#${esc}\\)`, "g"), `url(#${next})`);
+        });
+        return out;
+      }
+
+      function getMascot(id) {
+        return MASCOTS.find((m) => m.id === id) || MASCOTS[0];
+      }
+
+      function renderMascotSvg(id) {
+        const m = getMascot(id);
+        return namespaceSvg(MASCOT_TEMPLATES[m.id] || MASCOT_TEMPLATES["cyber-fox"], m.id);
+      }
+
+      /* =======================================================================
+         2. OPTIONAL WEB AUDIO SFX (OFF BY DEFAULT)
+         ======================================================================= */
+      const SFX = (() => {
+        let enabled = false;
+        let ctx = null;
+
+        function play(seq) {
+          if (!enabled) return;
+          const Ctor = window.AudioContext || window.webkitAudioContext;
+          if (!Ctor) return;
+          try {
+            if (!ctx) ctx = new Ctor();
+            if (ctx.state === "suspended") ctx.resume().catch(() => {});
+            const t0 = ctx.currentTime;
+            seq.forEach(({ f, ef, d = 0.08, dl = 0, t = "sine", g = 0.06 }) => {
+              const osc = ctx.createOscillator();
+              const amp = ctx.createGain();
+              const start = t0 + dl;
+              osc.type = t;
+              osc.frequency.setValueAtTime(f, start);
+              if (ef) osc.frequency.exponentialRampToValueAtTime(ef, start + d);
+              amp.gain.setValueAtTime(0.0001, start);
+              amp.gain.linearRampToValueAtTime(g, start + 0.01);
+              amp.gain.exponentialRampToValueAtTime(0.0001, start + d);
+              osc.connect(amp);
+              amp.connect(ctx.destination);
+              osc.start(start);
+              osc.stop(start + d + 0.015);
+            });
+          } catch {
+            // Safely ignore audio blocks
+          }
+        }
+
+        return {
+          isOn: () => enabled,
+          toggle: () => {
+            enabled = !enabled;
+            if (enabled) play([{ f: 523.25, d: 0.06 }, { f: 659.25, d: 0.09, dl: 0.05 }]);
+            return enabled;
+          },
+          tap: () => play([{ f: 420, ef: 310, d: 0.045, t: "triangle", g: 0.045 }]),
+          arm: () => play([{ f: 330, d: 0.07, t: "sine", g: 0.04 }]),
+          go: () => play([{ f: 880, ef: 1174.66, d: 0.11, t: "triangle", g: 0.075 }]),
+          win: () => play([
+            { f: 523.25, d: 0.07 },
+            { f: 659.25, d: 0.08, dl: 0.06 },
+            { f: 783.99, d: 0.14, dl: 0.12, t: "triangle" }
+          ]),
+          matchWin: () => play([
+            { f: 523.25, d: 0.08, t: "triangle" },
+            { f: 659.25, d: 0.08, dl: 0.07, t: "triangle" },
+            { f: 783.99, d: 0.1, dl: 0.14, t: "triangle" },
+            { f: 1046.5, d: 0.22, dl: 0.22, t: "sine", g: 0.07 }
+          ]),
+          foul: () => play([
+            { f: 220, ef: 140, d: 0.14, t: "sawtooth", g: 0.045 },
+            { f: 170, ef: 115, d: 0.16, dl: 0.12, t: "sawtooth", g: 0.045 }
+          ])
+        };
+      })();
+
+      /* =======================================================================
+         3. GAME STATE
+         ======================================================================= */
+      const state = {
+        screen: "intro",
+        bestOf: 5,
+        targetWins: 3,
+        mirrorTop: true,
+        round: 1,
+        phase: "idle", // "idle" | "waiting" | "go" | "roundOver"
+        goTimestamp: 0,
+        waitTimer: null,
+        resultTimer: null,
+        matchOver: false,
+        falseStarts: 0,
+        lastRoundWinner: null,
+        lastFocus: null,
+        players: {
+          p1: { name: "Player 1", mascotId: "cyber-fox", score: 0, bestMs: null },
+          p2: { name: "Player 2", mascotId: "astro-bot", score: 0, bestMs: null }
+        }
+      };
+
+      const $ = (id) => document.getElementById(id);
+      const isReducedMotion = () =>
+        document.documentElement.classList.contains("pv-reduce-motion") ||
+        Boolean(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+
+      let toastTimer = null;
+      function showToast(msg) {
+        const el = $("toast");
+        el.textContent = msg;
+        el.classList.add("is-shown");
+        if (toastTimer) window.clearTimeout(toastTimer);
+        toastTimer = window.setTimeout(() => el.classList.remove("is-shown"), 2000);
+      }
+
+      function clearArenaTimers() {
+        if (state.waitTimer !== null) {
+          window.clearTimeout(state.waitTimer);
+          state.waitTimer = null;
+        }
+        if (state.resultTimer !== null) {
+          window.clearTimeout(state.resultTimer);
+          state.resultTimer = null;
+        }
+      }
+
+      /* =======================================================================
+         4. VISUAL FX
+         ======================================================================= */
+      function burstSparks(x, y, palette) {
+        if (isReducedMotion()) return;
+        const colors = palette || ["#39D99A", "#42D6E8", "#8757F7"];
+        const layer = $("fx-layer");
+        for (let i = 0; i < 10; i += 1) {
+          const s = document.createElement("span");
+          s.className = "fx-spark";
+          const a = (Math.PI * 2 * i) / 10;
+          const dist = 34 + Math.random() * 28;
+          s.style.left = `${x}px`;
+          s.style.top = `${y}px`;
+          s.style.color = colors[i % colors.length];
+          s.style.background = colors[i % colors.length];
+          s.style.setProperty("--sx", `${Math.cos(a) * dist}px`);
+          s.style.setProperty("--sy", `${Math.sin(a) * dist}px`);
+          layer.appendChild(s);
+          window.setTimeout(() => s.remove(), 500);
+        }
+      }
+
+      function launchVictoryConfetti() {
+        if (isReducedMotion()) return;
+        const layer = $("fx-layer");
+        const colors = ["#8757F7", "#24C6B7", "#42D6E8", "#39D99A", "#FFBE62", "#F472B6"];
+        const vw = window.innerWidth;
+        for (let i = 0; i < 36; i += 1) {
+          const piece = document.createElement("span");
+          piece.className = "fx-confetti";
+          piece.style.left = `${Math.random() * vw}px`;
+          piece.style.top = `${-16 - Math.random() * 40}px`;
+          piece.style.background = colors[i % colors.length];
+          piece.style.setProperty("--cx", `${(Math.random() - 0.5) * 180}px`);
+          piece.style.setProperty("--cy", `${window.innerHeight + 60}px`);
+          piece.style.setProperty("--cr", `${(Math.random() - 0.5) * 720}deg`);
+          piece.style.setProperty("--dur", `${1350 + Math.random() * 900}ms`);
+          layer.appendChild(piece);
+          window.setTimeout(() => piece.remove(), 2300);
+        }
+      }
+
+      /* =======================================================================
+         5. NAVIGATION & SOUND SYNC
+         ======================================================================= */
+      function syncSoundButtons() {
+        const on = SFX.isOn();
+        $("btn-sfx").setAttribute("aria-pressed", String(on));
+        $("sfx-icon").textContent = on ? "🔊" : "🔇";
+        $("sfx-text").textContent = on ? "SFX On" : "SFX Off";
+        $("btn-arena-sfx").setAttribute("aria-pressed", String(on));
+        $("btn-arena-sfx").textContent = on ? "🔊" : "🔇";
+      }
+
+      function showScreen(name) {
+        if (name !== "game") clearArenaTimers();
+        state.screen = name;
+        document.body.classList.toggle("in-arena", name === "game");
+        ["intro", "setup", "game", "results"].forEach((id) => {
+          const el = $(`screen-${id}`);
+          if (el) el.classList.toggle("is-active", id === name);
+        });
+        window.scrollTo({ top: 0 });
+      }
+
+      /* =======================================================================
+         6. SETUP RENDERING
+         ======================================================================= */
+      function renderSetup() {
+        const m1 = getMascot(state.players.p1.mascotId);
+        const m2 = getMascot(state.players.p2.mascotId);
+
+        $("setup-p1-avatar").innerHTML = renderMascotSvg(m1.id);
+        $("setup-p1-mascot-name").textContent = m1.name;
+        $("setup-p2-avatar").innerHTML = renderMascotSvg(m2.id);
+        $("setup-p2-mascot-name").textContent = m2.name;
+
+        $("p1-mascot-grid").innerHTML = MASCOTS.map((m) => {
+          const active = m.id === state.players.p1.mascotId;
+          return `
+            <button type="button" class="mascot-mini-btn ${active ? "is-selected-p1" : ""}" data-pick-p1="${m.id}" aria-pressed="${active}" aria-label="Player 1 mascot: ${escapeHtml(m.name)}" title="${escapeHtml(m.name)}">
+              ${renderMascotSvg(m.id)}
+            </button>
+          `;
+        }).join("");
+
+        $("p2-mascot-grid").innerHTML = MASCOTS.map((m) => {
+          const active = m.id === state.players.p2.mascotId;
+          return `
+            <button type="button" class="mascot-mini-btn ${active ? "is-selected-p2" : ""}" data-pick-p2="${m.id}" aria-pressed="${active}" aria-label="Player 2 mascot: ${escapeHtml(m.name)}" title="${escapeHtml(m.name)}">
+              ${renderMascotSvg(m.id)}
+            </button>
+          `;
+        }).join("");
+
+        document.querySelectorAll("[data-best-of]").forEach((btn) => {
+          const selected = Number(btn.dataset.bestOf) === state.bestOf;
+          btn.classList.toggle("is-selected", selected);
+          btn.setAttribute("aria-pressed", String(selected));
+        });
+
+        $("btn-mirror-toggle").setAttribute("aria-pressed", String(state.mirrorTop));
+        $("btn-mirror-toggle").textContent = state.mirrorTop ? "Flipped" : "Normal";
+      }
+
+      /* =======================================================================
+         7. ARENA ENGINE
+         ======================================================================= */
+      function getTargetWins(bestOf) {
+        if (bestOf === 3) return 2;
+        if (bestOf === 7) return 4;
+        return 3;
+      }
+
+      function renderPips(id, score, target, cls) {
+        let html = "";
+        for (let i = 0; i < target; i += 1) {
+          html += `<span class="win-pip ${i < score ? cls : ""}"></span>`;
+        }
+        $(id).innerHTML = html;
+      }
+
+      function resetPadClasses() {
+        ["pad-p1", "pad-p2"].forEach((id) => {
+          $(id).classList.remove("phase-wait", "phase-go", "phase-win", "phase-foul", "phase-lose");
+        });
+      }
+
+      function renderArenaHud() {
+        const p1 = state.players.p1;
+        const p2 = state.players.p2;
+
+        $("pad-p2").classList.toggle("is-mirrored", state.mirrorTop);
+        $("hud-p1-name").textContent = p1.name;
+        $("hud-p2-name").textContent = p2.name;
+        $("hud-p1-score").textContent = String(p1.score);
+        $("hud-p2-score").textContent = String(p2.score);
+        $("p1-best").textContent = p1.bestMs !== null ? `Best: ${p1.bestMs} ms` : "Best: —";
+        $("p2-best").textContent = p2.bestMs !== null ? `Best: ${p2.bestMs} ms` : "Best: —";
+
+        if ($("hud-p1-avatar").dataset.mid !== p1.mascotId) {
+          $("hud-p1-avatar").innerHTML = renderMascotSvg(p1.mascotId);
+          $("hud-p1-avatar").dataset.mid = p1.mascotId;
+        }
+        if ($("hud-p2-avatar").dataset.mid !== p2.mascotId) {
+          $("hud-p2-avatar").innerHTML = renderMascotSvg(p2.mascotId);
+          $("hud-p2-avatar").dataset.mid = p2.mascotId;
+        }
+
+        renderPips("hud-p1-pips", p1.score, state.targetWins, "is-p1");
+        renderPips("hud-p2-pips", p2.score, state.targetWins, "is-p2");
+      }
+
+      function setIdleRoundState() {
+        clearArenaTimers();
+        state.phase = "idle";
+        state.lastRoundWinner = null;
+        resetPadClasses();
+
+        $("p1-signal").textContent = `ROUND ${state.round}`;
+        $("p2-signal").textContent = `ROUND ${state.round}`;
+        $("p1-sub").textContent = `First to ${state.targetWins} wins`;
+        $("p2-sub").textContent = `First to ${state.targetWins} wins`;
+
+        $("btn-round-action").textContent = `⚡ Start Round ${state.round}`;
+        $("btn-round-action").hidden = false;
+        $("arena-live-status").hidden = true;
+        $("btn-arena-restart").disabled = false;
+        renderArenaHud();
+      }
+
+      function startNewMatch() {
+        clearArenaTimers();
+        state.targetWins = getTargetWins(state.bestOf);
+        state.round = 1;
+        state.matchOver = false;
+        state.falseStarts = 0;
+        state.players.p1.score = 0;
+        state.players.p2.score = 0;
+        state.players.p1.bestMs = null;
+        state.players.p2.bestMs = null;
+        $("hud-p1-avatar").dataset.mid = "";
+        $("hud-p2-avatar").dataset.mid = "";
+        setIdleRoundState();
+        showScreen("game");
+      }
+
+      function armRound() {
+        if (state.phase === "waiting" || state.phase === "go") return;
+        clearArenaTimers();
+        state.phase = "waiting";
+        state.lastRoundWinner = null;
+        resetPadClasses();
+
+        $("pad-p1").classList.add("phase-wait");
+        $("pad-p2").classList.add("phase-wait");
+        $("p1-signal").textContent = "WAIT...";
+        $("p2-signal").textContent = "WAIT...";
+        $("p1-sub").textContent = "Don't tap until GREEN!";
+        $("p2-sub").textContent = "Don't tap until GREEN!";
+
+        $("btn-round-action").hidden = true;
+        $("arena-live-status").textContent = `R${state.round} • STANDBY`;
+        $("arena-live-status").hidden = false;
+        $("btn-arena-restart").disabled = true;
+        SFX.arm();
+
+        const randomDelay = 1600 + Math.floor(Math.random() * 2800);
+        state.waitTimer = window.setTimeout(() => {
+          state.waitTimer = null;
+          if (state.phase !== "waiting") return;
+          state.phase = "go";
+          state.goTimestamp = performance.now();
+          resetPadClasses();
+          $("pad-p1").classList.add("phase-go");
+          $("pad-p2").classList.add("phase-go");
+          $("p1-signal").textContent = "⚡ TAP NOW!";
+          $("p2-signal").textContent = "⚡ TAP NOW!";
+          $("p1-sub").textContent = "FASTEST FINGER WINS!";
+          $("p2-sub").textContent = "FASTEST FINGER WINS!";
+          $("arena-live-status").textContent = "⚡ GO! ⚡";
+          SFX.go();
+        }, randomDelay);
+      }
+
+      function finishRound(winnerKey, reason, reactionMs, tapEvent) {
+        clearArenaTimers();
+        state.phase = "roundOver";
+        state.lastRoundWinner = winnerKey;
+        const loserKey = winnerKey === "p1" ? "p2" : "p1";
+
+        state.players[winnerKey].score += 1;
+        if (reason === "reflex" && reactionMs !== null) {
+          const prevBest = state.players[winnerKey].bestMs;
+          if (prevBest === null || reactionMs < prevBest) {
+            state.players[winnerKey].bestMs = reactionMs;
+          }
+        }
+        if (reason === "foul") {
+          state.falseStarts += 1;
+        }
+
+        resetPadClasses();
+        const winPad = $(`pad-${winnerKey}`);
+        const losePad = $(`pad-${loserKey}`);
+        winPad.classList.add("phase-win");
+        losePad.classList.add(reason === "foul" ? "phase-foul" : "phase-lose");
+
+        if (reason === "foul") {
+          $(`${loserKey}-signal`).textContent = "❌ TOO EARLY!";
+          $(`${loserKey}-sub`).textContent = `False start — ${state.players[winnerKey].name} gets +1 pt`;
+          $(`${winnerKey}-signal`).textContent = "🏆 +1 POINT!";
+          $(`${winnerKey}-sub`).textContent = `${state.players[loserKey].name} jumped the gun!`;
+          SFX.foul();
+        } else {
+          $(`${winnerKey}-signal`).textContent = `⚡ ${reactionMs} ms`;
+          $(`${winnerKey}-sub`).textContent = `${state.players[winnerKey].name} wins Round ${state.round}! (+1 pt)`;
+          $(`${loserKey}-signal`).textContent = "TOO SLOW!";
+          $(`${loserKey}-sub`).textContent = `${state.players[winnerKey].name} tapped in ${reactionMs} ms`;
+          SFX.win();
+          if (tapEvent) {
+            burstSparks(tapEvent.clientX, tapEvent.clientY, ["#39D99A", "#42D6E8", "#FFFFFF"]);
+          }
+        }
+
+        renderArenaHud();
+
+        const reachedTarget = state.players[winnerKey].score >= state.targetWins;
+        state.matchOver = reachedTarget;
+        $("arena-live-status").hidden = true;
+        $("btn-arena-restart").disabled = false;
+
+        if (reachedTarget) {
+          SFX.matchWin();
+          $("btn-round-action").textContent = "🏆 View Match Results →";
+          $("btn-round-action").hidden = false;
+          state.resultTimer = window.setTimeout(() => {
+            if (state.screen === "game" && state.matchOver) {
+              showResults(winnerKey);
+            }
+          }, 1350);
+        } else {
+          $("btn-round-action").textContent = `▶ Next Round (${state.round + 1})`;
+          $("btn-round-action").hidden = false;
+        }
+      }
+
+      function handlePadPress(playerKey, event) {
+        if (state.screen !== "game") return;
+        if (state.phase === "waiting") {
+          const opponent = playerKey === "p1" ? "p2" : "p1";
+          finishRound(opponent, "foul", null, event);
+          return;
+        }
+        if (state.phase === "go") {
+          const ms = Math.max(1, Math.round(performance.now() - state.goTimestamp));
+          finishRound(playerKey, "reflex", ms, event);
+        }
+      }
+
+      /* =======================================================================
+         8. RESULTS SCREEN
+         ======================================================================= */
+      function showResults(winnerKey) {
+        clearArenaTimers();
+        const p1 = state.players.p1;
+        const p2 = state.players.p2;
+        const winner = state.players[winnerKey];
+
+        $("results-badge").textContent = `⚡ Best of ${state.bestOf} Champion`;
+        $("results-badge").className = winnerKey === "p1" ? "badge badge--violet" : "badge badge--cyan";
+        $("results-mascot-slot").innerHTML = renderMascotSvg(winner.mascotId);
+        $("results-title").textContent = `${winner.name} Wins!`;
+        $("results-subtitle").textContent = `${getMascot(winner.mascotId).name} has the fastest reflexes in the arena!`;
+
+        $("res-p1-name").textContent = p1.name;
+        $("res-p2-name").textContent = p2.name;
+        $("res-p1-score").textContent = String(p1.score);
+        $("res-p2-score").textContent = String(p2.score);
+
+        const bests = [p1.bestMs, p2.bestMs].filter((v) => v !== null);
+        $("stat-fastest").textContent = bests.length ? `${Math.min(...bests)} ms` : "—";
+        $("stat-rounds").textContent = String(state.round);
+        $("stat-fouls").textContent = String(state.falseStarts);
+
+        launchVictoryConfetti();
+        showScreen("results");
+      }
+
+      /* =======================================================================
+         9. MODAL & EVENT LISTENERS
+         ======================================================================= */
+      function openHelpModal(opener) {
+        state.lastFocus = opener || document.activeElement;
+        $("modal-help").hidden = false;
+        SFX.tap();
+        $("btn-close-help").focus();
+      }
+
+      function closeHelpModal() {
+        const modal = $("modal-help");
+        if (modal.hidden) return;
+        modal.hidden = true;
+        SFX.tap();
+        if (state.lastFocus && typeof state.lastFocus.focus === "function") {
+          state.lastFocus.focus();
+          state.lastFocus = null;
+        }
+      }
+
+      $("btn-start-duel").addEventListener("click", () => {
+        SFX.tap();
+        renderSetup();
+        showScreen("setup");
+      });
+
+      $("btn-how-to-play").addEventListener("click", (e) => openHelpModal(e.currentTarget));
+      $("btn-top-help").addEventListener("click", (e) => openHelpModal(e.currentTarget));
+      $("btn-close-help").addEventListener("click", closeHelpModal);
+      $("btn-help-done").addEventListener("click", closeHelpModal);
+      $("modal-help").addEventListener("click", (e) => {
+        if (e.target === $("modal-help")) closeHelpModal();
+      });
+
+      $("btn-setup-back").addEventListener("click", () => {
+        SFX.tap();
+        showScreen("intro");
+      });
+
+      $("p1-mascot-grid").addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-pick-p1]");
+        if (!btn) return;
+        state.players.p1.mascotId = btn.dataset.pickP1;
+        SFX.tap();
+        renderSetup();
+      });
+
+      $("p2-mascot-grid").addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-pick-p2]");
+        if (!btn) return;
+        state.players.p2.mascotId = btn.dataset.pickP2;
+        SFX.tap();
+        renderSetup();
+      });
+
+      $("match-mode-grid").addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-best-of]");
+        if (!btn) return;
+        state.bestOf = Number(btn.dataset.bestOf);
+        SFX.tap();
+        renderSetup();
+      });
+
+      $("btn-mirror-toggle").addEventListener("click", () => {
+        state.mirrorTop = !state.mirrorTop;
+        SFX.tap();
+        renderSetup();
+      });
+
+      $("input-p1-name").addEventListener("input", () => {
+        $("input-p1-name").classList.remove("is-error");
+        $("setup-error").hidden = true;
+      });
+
+      $("input-p2-name").addEventListener("input", () => {
+        $("input-p2-name").classList.remove("is-error");
+        $("setup-error").hidden = true;
+      });
+
+      $("setup-form").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const n1 = $("input-p1-name").value.trim();
+        const n2 = $("input-p2-name").value.trim();
+        const err = $("setup-error");
+
+        if (!n1) {
+          SFX.foul();
+          $("input-p1-name").classList.add("is-error");
+          err.textContent = "Please enter a nickname for Player 1.";
+          err.hidden = false;
+          $("input-p1-name").focus();
+          return;
+        }
+        if (!n2) {
+          SFX.foul();
+          $("input-p2-name").classList.add("is-error");
+          err.textContent = "Please enter a nickname for Player 2.";
+          err.hidden = false;
+          $("input-p2-name").focus();
+          return;
+        }
+
+        state.players.p1.name = n1;
+        state.players.p2.name = n2;
+        startNewMatch();
+      });
+
+      // Use pointerdown for zero-delay millisecond reflex detection on Android Chrome
+      $("pad-p1").addEventListener("pointerdown", (e) => {
+        e.preventDefault();
+        handlePadPress("p1", e);
+      });
+
+      $("pad-p2").addEventListener("pointerdown", (e) => {
+        e.preventDefault();
+        handlePadPress("p2", e);
+      });
+
+      $("btn-round-action").addEventListener("click", () => {
+        if (state.matchOver) {
+          showResults(state.lastRoundWinner || "p1");
+          return;
+        }
+        if (state.phase === "roundOver") {
+          state.round += 1;
+          armRound();
+          return;
+        }
+        armRound();
+      });
+
+      $("btn-arena-restart").addEventListener("click", () => {
+        SFX.tap();
+        if (state.matchOver) {
+          startNewMatch();
+          return;
+        }
+        if (state.phase === "roundOver" && state.lastRoundWinner) {
+          state.players[state.lastRoundWinner].score = Math.max(0, state.players[state.lastRoundWinner].score - 1);
+        }
+        setIdleRoundState();
+        showToast(`Round ${state.round} reset`);
+      });
+
+      $("btn-arena-exit").addEventListener("click", () => {
+        SFX.tap();
+        showScreen("intro");
+      });
+
+      $("btn-arena-sfx").addEventListener("click", () => {
+        const on = SFX.toggle();
+        syncSoundButtons();
+        showToast(on ? "Sound effects enabled" : "Sound effects muted");
+      });
+
+      $("btn-sfx").addEventListener("click", () => {
+        const on = SFX.toggle();
+        syncSoundButtons();
+        showToast(on ? "Sound effects enabled" : "Sound effects muted");
+      });
+
+      $("btn-motion").addEventListener("click", () => {
+        const reduced = document.documentElement.classList.toggle("pv-reduce-motion");
+        $("btn-motion").setAttribute("aria-pressed", String(reduced));
+        $("motion-text").textContent = reduced ? "Reduced" : "Full";
+        showToast(reduced ? "Reduced motion enabled" : "Full motion restored");
+      });
+
+      $("btn-rematch").addEventListener("click", () => {
+        SFX.win();
+        startNewMatch();
+      });
+
+      $("btn-change-players").addEventListener("click", () => {
+        SFX.tap();
+        renderSetup();
+        showScreen("setup");
+      });
+
+      $("btn-return-lobby").addEventListener("click", () => {
+        SFX.tap();
+        showScreen("intro");
+      });
+
+      document.addEventListener("keydown", (e) => {
+        const modal = $("modal-help");
+        if (!modal.hidden && e.key === "Escape") {
+          e.preventDefault();
+          closeHelpModal();
+        }
+      });
+
+      renderSetup();
+      syncSoundButtons();
+    })();
+  </script>
+</body>
+</html>
